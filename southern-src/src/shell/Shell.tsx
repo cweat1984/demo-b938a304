@@ -16,7 +16,7 @@ import UndoBar from '../components/UndoBar'
 import { useStore } from '../data/store'
 import { PAGES, roleDef, GATED_PAGES, type PageKey } from '../data/roles'
 import { ICONS } from '../components/icons'
-import { Avatar, Sheet, DemoTag } from '../components/ui'
+import { Avatar, Sheet, DemoTag, HScroll } from '../components/ui'
 import { cn } from '../lib/util'
 import { Logo } from './Splash'
 import { FlagMark } from '../components/Flag'
@@ -252,9 +252,9 @@ export default function Shell() {
           <AnimatePresence mode="wait">
             <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
               {hub && hub.items.length > 1 && (
-                <div className="max-w-[1500px] mx-auto -mt-2 mb-5 flex gap-1 overflow-x-auto no-scrollbar" data-testid="hub-tabs">
+                <HScroll testId="hub-tabs" className="w-full max-w-[1500px] mx-auto -mt-2 mb-5 flex gap-1 overflow-x-auto no-scrollbar">
                   {hub.items.map(p => <button key={p.key} title={termTip(p.label)} onClick={() => go(p.key)} aria-current={p.key === page ? 'page' : undefined} className={cn('hub-tab shrink-0 rounded-full px-3.5 h-9 text-sm font-semibold transition', p.key === page ? 'bg-surface-3 text-ink border hairline' : 'text-muted hover:text-ink hover:bg-surface-2')}>{p.label}</button>)}
-                </div>
+                </HScroll>
               )}
               {/* work-surface homes (dispatch board, timecards, AR…): ask bar + shortcuts share one row on desktop so the work starts higher */}
               {/* dive3 dispatch M12: on phones the dispatch board comes first; ask bar, shortcuts and briefing follow it */}

@@ -85,11 +85,50 @@ export function Stat({ label, value, sub, tone, onClick, icon }: { label: string
   )
 }
 
+function useScrollEdges(ref: { current: HTMLDivElement | null }) {
+  const [edge, setEdge] = useState({ l: false, r: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const l = el.scrollLeft > 4
+      const r = el.scrollWidth - el.clientWidth - el.scrollLeft > 4
+      setEdge(prev => prev.l === l && prev.r === r ? prev : { l, r })
+    }
+    measure()
+    el.addEventListener('scroll', measure, { passive: true })
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    for (const c of el.children) ro.observe(c)
+    return () => { el.removeEventListener('scroll', measure); ro.disconnect() }
+  })
+  return edge
+}
+function fadeMask(edge: { l: boolean; r: boolean }) {
+  if (!edge.l && !edge.r) return undefined
+  const left = edge.l ? 'transparent 0, #000 14px' : '#000 0'
+  const right = edge.r ? '#000 calc(100% - 18px), transparent 100%' : '#000 100%'
+  return `linear-gradient(to right, ${left}, ${right})`
+}
+function fadeStyle(edge: { l: boolean; r: boolean }) {
+  const mask = fadeMask(edge)
+  return mask ? { maskImage: mask, WebkitMaskImage: mask } as const : undefined
+}
+
+/** Horizontal row that fades the cut-off edge when the contents scroll. */
+export function HScroll({ children, className, testId }: { children: ReactNode; className?: string; testId?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const edge = useScrollEdges(ref)
+  return <div ref={ref} data-testid={testId} data-fade={edge.r ? (edge.l ? 'both' : 'right') : edge.l ? 'left' : undefined} className={cn('min-w-0 max-w-full', className)} style={fadeStyle(edge)}>{children}</div>
+}
+
 let segN = 0
 export function Segmented<V extends string>({ value, onChange, options, className, size = 'md' }: { value: V; onChange: (v: V) => void; options: { value: V; label: ReactNode; count?: number }[]; className?: string; size?: 'sm' | 'md' }) {
   const [id] = useState(() => `seg${segN++}`)
+  const ref = useRef<HTMLDivElement>(null)
+  const edge = useScrollEdges(ref)
   return (
-    <div role="tablist" className={cn('inline-flex rounded-xl bg-surface-2 p-1 gap-1 overflow-x-auto no-scrollbar max-w-full', className)} onKeyDown={e => {
+    <div ref={ref} role="tablist" data-fade={edge.r ? (edge.l ? 'both' : 'right') : edge.l ? 'left' : undefined} style={fadeStyle(edge)} className={cn('inline-flex min-w-0 max-w-full rounded-xl bg-surface-2 p-1 gap-1 overflow-x-auto no-scrollbar', className)} onKeyDown={e => {
       // ARIA tabs: ←/→ (and Home/End) move between tabs and select; only the selected tab is in the Tab order
       const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return
       const i = options.findIndex(o => o.value === value); const n = options.length; if (!n) return

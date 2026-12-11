@@ -91,7 +91,7 @@ export function ensure(fg: string, bg: string, min: number, toward: string) { le
 // Status colors are fixed per mode and then contrast-guarded against each theme's surface, so red/amber/green always read.
 const STATUS = { dark: { ok: '#22c55e', warn: '#f59e0b', bad: '#f05252', info: '#38bdf8' }, light: { ok: '#15803d', warn: '#b45309', bad: '#dc2626', info: '#0369a1' } }
 
-export interface Tokens extends Palette { dark: boolean; surface2: string; surface3: string; line: string; muted: string; faint: string; accentInk: string; accentFg: string; ok: string; warn: string; bad: string; info: string; glow: string }
+export interface Tokens extends Palette { dark: boolean; surface2: string; surface3: string; line: string; muted: string; faint: string; placeholder: string; accentInk: string; accentFg: string; ok: string; warn: string; bad: string; info: string; glow: string }
 
 export function tokens(p: Palette): Tokens {
   const dark = isDarkColor(p.bg)
@@ -101,11 +101,13 @@ export function tokens(p: Palette): Tokens {
   const line = mix(p.surface, p.text, dark ? 0.12 : 0.11)
   const muted = ensure(mix(p.text, p.surface, 0.4), surface2, 4.5, p.text)
   const faint = ensure(mix(p.text, p.surface, 0.5), p.surface, 4.5, p.text)
+  // Placeholders sit on the input fill (surface-2), a step off the card. Faint clears the card and still fails there.
+  const placeholder = ensure(mix(p.text, surface2, 0.45), surface2, 4.5, p.text)
   const accentInk = contrast('#ffffff', p.primary) >= contrast('#0b0b0c', p.primary) ? '#ffffff' : '#0b0b0c'
   const accentFg = ensure(p.primary, p.surface, 4.5, extreme === '#ffffff' ? '#ffffff' : p.text)
   const st = STATUS[dark ? 'dark' : 'light']
   const g = (c: string) => ensure(c, p.surface, 4.5, extreme)
-  return { ...p, dark, surface2, surface3, line, muted, faint, accentInk, accentFg, ok: g(st.ok), warn: g(st.warn), bad: g(st.bad), info: g(st.info), glow: dark ? p.primary + '38' : 'transparent' }
+  return { ...p, dark, surface2, surface3, line, muted, faint, placeholder, accentInk, accentFg, ok: g(st.ok), warn: g(st.warn), bad: g(st.bad), info: g(st.info), glow: dark ? p.primary + '38' : 'transparent' }
 }
 
 export interface ThemePrefs { theme: ThemeKey | 'system'; mode?: Mode; accent: string; custom?: Palette }
@@ -125,7 +127,7 @@ export function applyTokens(t: Tokens, root = document.documentElement, key?: st
   if (key) root.dataset.theme = key
   const set = (k: string, v: string) => root.style.setProperty(k, v)
   set('--bg', t.bg); set('--surface', t.surface); set('--surface-2', t.surface2); set('--surface-3', t.surface3); set('--line', t.line)
-  set('--text', t.text); set('--muted', t.muted); set('--faint', t.faint); set('--accent', t.primary); set('--ok-solid', '#15803d'); set('--info-solid', '#0369a1'); set('--bad-solid', '#dc2626'); set('--accent-ink', t.accentInk); set('--accent-fg', t.accentFg)
+  set('--text', t.text); set('--muted', t.muted); set('--faint', t.faint); set('--placeholder', t.placeholder); set('--accent', t.primary); set('--ok-solid', '#15803d'); set('--info-solid', '#0369a1'); set('--bad-solid', '#dc2626'); set('--accent-ink', t.accentInk); set('--accent-fg', t.accentFg)
   set('--secondary', t.secondary); set('--highlight', t.accent); set('--glow', t.glow)
   set('--ok', t.ok); set('--warn', t.warn); set('--bad', t.bad); set('--info', t.info)
   root.classList.toggle('dark', t.dark)

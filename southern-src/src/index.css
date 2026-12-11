@@ -44,6 +44,7 @@
   --text: #0d1014;
   --muted: #5d6573;
   --faint: #9aa1ad;
+  --placeholder: #5c6570;
   --shadow: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px -12px rgb(16 24 40 / .12);
   --glow: transparent;
   --ok: #15803d; --warn: #b45309; --bad: #dc2626; --info: #0369a1; --secondary: #475467; --highlight: #d62f2f;
@@ -59,6 +60,7 @@
   --text: #f2f4f7;
   --muted: #98a1b0;
   --faint: #7d8694;
+  --placeholder: #9aa3ad;
   --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 20px 40px -24px rgb(0 0 0 / .7);
   --glow: color-mix(in oklab, var(--accent) 22%, transparent);
   --ok: #22c55e; --warn: #f59e0b; --bad: #f05252; --info: #38bdf8; --secondary: #3a3a3c; --highlight: #8e8e93;
@@ -133,7 +135,7 @@ html[data-theme="slh"] body { background-image: radial-gradient(120% 60% at 50% 
   .label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
   .input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--text); font-size: 15px; transition: border-color .15s, background .15s; }
   .input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
-  .input::placeholder { color: var(--faint); }
+  .input::placeholder, textarea::placeholder { color: var(--placeholder, var(--faint)); }
   .grid-bg { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; }
   .accent-glow { box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 50%, transparent), 0 10px 40px -10px var(--glow); }
   .btn-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--muted); transition: background .15s, color .15s; }
