@@ -53,7 +53,7 @@ const card = p.locator('[data-testid=time-emp]', { hasText: setup.name.split(' '
 await card.waitFor()
 const ot = await card.locator('[data-testid=time-ot]').innerText()
 const rule = await card.locator('[data-testid=time-rule]').innerText()
-ok(/12\.0h OT/.test(ot), `time card shows 12.0h OT for the daily week (${ot})`)
+ok(/8\.0h OT/.test(ot) && /4\.0h DT/.test(ot), `time card splits the daily week into overtime and double time (${ot})`)
 ok(/Saturday/.test(rule), `time card names the daily rule (${rule})`)
 
 const dt = await p.evaluate(() => {

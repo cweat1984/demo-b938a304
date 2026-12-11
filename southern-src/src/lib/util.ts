@@ -12,6 +12,23 @@ export const chiDate = (d: Date | string | number = new Date()) => { const x = d
 /** Chicago date (yyyy-MM-dd) of an ISO timestamp; plain dates pass through. */
 export const dateOf = (ts?: string | null) => !ts ? '' : /^\d{4}-\d{2}-\d{2}$/.test(ts) ? ts : chiDate(ts)
 export const today = () => chiDate(new Date())
+/** Hour, minute and fraction of the Chicago day. The company runs on Central time even when the phone is set somewhere else. */
+export function chiClock(d: Date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d)
+  const n = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0)
+  const hour = n('hour') % 24, minute = n('minute'), second = n('second')
+  return { hour, minute, second, frac: hour + minute / 60 + second / 3600 }
+}
+export function dayPart(d: Date = new Date()): 'morning' | 'afternoon' | 'evening' {
+  const h = chiClock(d).hour
+  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
+}
+export function greet(d: Date = new Date()) {
+  const p = dayPart(d)
+  return p === 'morning' ? 'Good morning' : p === 'afternoon' ? 'Good afternoon' : 'Good evening'
+}
+/** Monday-start pay week, from that Monday through `day`. Future days and the previous week stay out. */
+export const inPayWeek = (date: string, day: string) => date >= startOfWeek(day) && date <= day
 export const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d) }
 export const diffDays = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / 86400000)
 export const between = (d: string, a: string, b: string) => d >= a && d <= b

@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { FileText, Phone, Home, CalendarDays, FileSignature, Clock, LayoutGrid, Navigation, MapPin, Construction, Users, ChevronRight, CheckCircle2, WifiOff, Siren, Coffee, Play, Square, ClipboardCheck, Fuel, ShieldCheck, Package, HardHat, Plane, FlaskConical, Moon, Sun, LogOut, StickyNote } from 'lucide-react'
 import type * as T from '../data/types'
 import { useStore, actions } from '../data/store'
-import { byId, fullName, assignmentsFor, customerOf, siteOf, crewOn, workStatus, certBand, travelOn } from '../data/logic'
-import { today, addDays, fmtDate, dow, cn, range, fmtLong, fmtTs } from '../lib/util'
+import { byId, fullName, assignmentsFor, customerOf, siteOf, crewOn, workStatus, certBand, travelOn, overtimeByEntry } from '../data/logic'
+import { today, addDays, fmtDate, dow, cn, range, fmtLong, fmtTs, chiClock, inPayWeek, startOfWeek } from '../lib/util'
 import { Avatar, Badge, CallButton } from '../components/ui'
 import { FSheet, useNow, dur, navUrl, BigTile } from './kit'
 import { SdsLibrary } from '../components/inv/Sds'
@@ -216,7 +216,7 @@ function CrewCard({ crew }: { crew: { a: T.Assignment; e: T.Employee }[] }) {
   return (
       <div className="rounded-[28px] bg-surface p-4">
         <div className="text-xs font-semibold text-muted mb-2 flex items-center gap-1.5"><Users className="size-3.5" />Crew · {crew.length}</div>
-        <div className="flex flex-col">{crew.map(({ a, e }) => <div key={a.id} className="flex items-center gap-3 py-2"><Avatar name={fullName(e)} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{fullName(e)}</div><div className="text-xs text-muted">{a.position}</div></div><a href={`tel:${e.phone.replace(/[^0-9]/g, '')}`} className="grid size-10 place-items-center rounded-full bg-ok/15 text-ok" aria-label={`Call ${e.first}`}><Phone className="size-4" /></a></div>)}</div>
+        <div className="flex flex-col">{crew.map(({ a, e }) => <div key={a.id} className="flex items-center gap-3 py-2"><Avatar name={fullName(e)} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{fullName(e)}</div><div className="text-xs text-muted">{a.position}</div></div><a href={`tel:${e.phone.replace(/[^0-9]/g, '')}`} className="grid size-11 place-items-center rounded-full bg-ok/15 text-ok" aria-label={`Call ${e.first}`}><Phone className="size-4" /></a></div>)}</div>
       </div>
   )
 }
@@ -228,7 +228,7 @@ function HomeTab({ open, go }: { open: (s: SheetKey) => void; go: (t: Tab) => vo
   const next = upcoming.filter(u => u.a && u.date > today()).slice(0, 4)
   const onClockH = clock ? (now - new Date(clock.inAt).getTime()) / 3600000 : 0
   // Time-aware: start of day the big card is Clock in; after ~2 pm or 6 h on the clock it's the customer signature
-  const sigFirst = !!todayAsg && !ticket?.signedAt && (onClockH >= 6 || new Date(now).getHours() >= 14)
+  const sigFirst = !!todayAsg && !ticket?.signedAt && (onClockH >= 6 || chiClock(new Date(now)).hour >= 14)
   const sigCard = todayAsg && current && (
         <button onClick={() => open('ticket')} className={cn('rounded-[28px] p-5 flex items-center gap-4 text-left active:scale-[0.99] transition', ticket?.status === 'Signed' || ticket?.status === 'Submitted' || ticket?.status === 'Reviewed' ? 'bg-ok/12' : 'bg-accent text-accent-ink')} data-testid="ticket-cta">
           <span className={cn('grid size-12 place-items-center rounded-2xl', ticket?.signedAt ? 'bg-ok-solid text-white' : 'bg-black/15')}>{ticket?.signedAt ? <CheckCircle2 className="size-6" /> : <FileSignature className="size-6" />}</span>
@@ -323,7 +323,10 @@ function TimeTab({ open }: { open: (s: SheetKey) => void }) {
   const { db, me, clock, current, todayAsg } = useMe()
   const now = useNow(1000)
   const onClockMs = clock ? now - new Date(clock.inAt).getTime() - clock.breakMin * 60000 - (clock.breakStart ? now - new Date(clock.breakStart).getTime() : 0) : 0
-  const week = db.time.filter(t => t.employeeId === me.id && t.date >= addDays(today(), -6)).sort((a, b) => b.date.localeCompare(a.date))
+  const slices = useMemo(() => overtimeByEntry(db), [db])
+  const day = today()
+  const weekStart = startOfWeek(day)
+  const week = db.time.filter(t => t.employeeId === me.id && inPayWeek(t.date, day)).sort((a, b) => b.date.localeCompare(a.date))
   const total = week.reduce((s, t) => s + t.hours, 0)
   return (
     <div className="flex flex-col gap-4">
@@ -343,8 +346,9 @@ function TimeTab({ open }: { open: (s: SheetKey) => void }) {
         )}
         {clock?.jobId && <div className="text-xs text-muted">Hours post to Job #{byId(db.jobs, clock.jobId)?.jobNo} automatically</div>}
       </div>
-      <div className="flex items-center justify-between px-1"><div className="font-semibold">Last 7 days · <span className="num">{total.toFixed(1)}h</span></div><button onClick={() => open('manual')} className="text-sm text-accent font-semibold">+ Add time</button></div>
-      {week.map(t => <div key={t.id} className="rounded-3xl bg-surface p-4 flex items-center gap-3"><div className="w-12 text-center"><div className="text-[11px] font-bold text-muted uppercase">{dow(t.date)}</div><div className="font-semibold num">{t.date.slice(8)}</div></div><div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{t.activity}{t.jobId ? ` · #${byId(db.jobs, t.jobId)?.jobNo}` : ''}</div><div className="text-xs text-muted">{t.start}–{t.end}{t.perDiems.length ? ` · ${t.perDiems.join(', ')}` : ''}</div></div><div className="text-right"><div className="font-semibold num">{t.hours}h</div><div className={cn('text-[10px] font-bold', t.status === 'Flagged' ? 'text-bad' : t.status === 'Approved' || t.status === 'Exported' ? 'text-ok' : 'text-muted')}>{t.status}</div></div></div>)}
+      <div className="flex items-center justify-between gap-3 px-1"><div className="font-semibold" data-testid="field-time-range">This week · {fmtDate(weekStart)} – today · <span className="num">{total.toFixed(1)}h</span></div><button onClick={() => open('manual')} className="shrink-0 min-h-[44px] text-sm text-accent font-semibold">+ Add time</button></div>
+      {!week.length && <div className="rounded-3xl bg-surface p-4 text-sm text-muted">No time yet this week.</div>}
+      {week.map(t => { const sp = slices.get(t.id); const prem = [sp && sp.ot > 0.05 ? `${sp.ot.toFixed(1)} OT` : '', sp && sp.dt > 0.05 ? `${sp.dt.toFixed(1)} DT` : ''].filter(Boolean).join(' · '); return <div key={t.id} className="rounded-3xl bg-surface p-4 flex items-center gap-3"><div className="w-12 text-center"><div className="text-[11px] font-bold text-muted uppercase">{dow(t.date)}</div><div className="font-semibold num">{t.date.slice(8)}</div></div><div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{t.activity}{t.jobId ? ` · #${byId(db.jobs, t.jobId)?.jobNo}` : ''}</div><div className="text-xs text-muted">{t.start}–{t.end}{t.perDiems.length ? ` · ${t.perDiems.join(', ')}` : ''}</div></div><div className="text-right"><div className="font-semibold num">{t.hours}h</div>{prem && <div className="text-[10px] font-bold text-warn" data-testid="field-time-ot">{prem}</div>}<div className={cn('text-[10px] font-bold', t.status === 'Flagged' ? 'text-bad' : t.status === 'Approved' || t.status === 'Exported' ? 'text-ok' : 'text-muted')}>{t.status}</div></div></div> })}
     </div>
   )
 }
