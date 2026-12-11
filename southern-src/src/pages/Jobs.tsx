@@ -34,7 +34,7 @@ export default function Jobs() {
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setUI({ jobBuilder: {} })}>New job</Button>
       </>} />
       <div className="flex flex-wrap gap-3 items-center mb-4">
-        <div className="relative w-full sm:w-80"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" placeholder="Job #, customer, city, crane" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="relative w-full sm:w-80"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" aria-label="Search jobs" placeholder="Job #, customer, city, crane" value={q} onChange={e => setQ(e.target.value)} /></div>
         {view === 'list' && <Segmented size="sm" value={stage} onChange={setStage} options={[{ value: 'active', label: 'Active' }, ...STAGES.map(s => ({ value: s, label: s, count: jobs.filter(x => x.j.stage === s).length })), { value: 'all', label: 'All' }]} />}
       </div>
       {view === 'list' ? (
