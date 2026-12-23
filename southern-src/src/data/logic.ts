@@ -158,7 +158,7 @@ export const COST_CATS: T.CostCategory[] = ['Labor', 'Per Diem', 'Crane', 'Semis
 export type CostLine = { category: T.CostCategory; description: string; amount: number; source: T.JobCost['source']; date: string; refId?: string; oneTime?: boolean; /** Req H: non-billable extra — absorbed cost (internal only). */ absorbed?: boolean; extra?: boolean }
 /** One-time costs (mob/demob, permits, engineering, materials, subs, incidents) don't scale with job days; run-rate costs (labor, per diem, crane-days, fuel, rentals) do. */
 const ONE_TIME_CATS: T.CostCategory[] = ['Engineering / Lift Plan', 'Permits & Escorts', 'Materials', 'Subcontractors', 'Other']
-export const isOneTime = (l: CostLine) => ONE_TIME_CATS.includes(l.category) || /\b(mob|demob|mobiliz|haul-in|assist crane|pad rebuild|standby)\b/i.test(l.description)
+export const isOneTime = (l: CostLine) => !!l.oneTime || ONE_TIME_CATS.includes(l.category) || /\b(mob|demob|mobiliz|haul-in|assist crane|pad rebuild|standby)\b/i.test(l.description)
 
 /** Straight, overtime and double time for every time entry, using each person's pay rule and the job or site double-time threshold. Same numbers the Time screen, Paychex file, job cost and My pay use. */
 export function overtimeByEntry(db: T.DB): Map<string, PaySlice> {
@@ -225,7 +225,29 @@ export function jobCosting(db: T.DB, job: T.Job, ref = today()) {
   const site = siteOf(db, job)
   const b = branchOf(db, job.branchId)!
   const miles = Math.round(distMiles([b.lat, b.lng], [site.lat, site.lng]) * 1.25)
-  if (started && crane) lines.push({ category: 'Crane', description: `Crane ${crane.unit} internal rate · ${earnedDays} day${earnedDays > 1 ? 's' : ''} × $${crane.costDay?.toLocaleString()}`, amount: earnedDays * (crane.costDay ?? 0), source: 'Equipment Usage', date: job.startDate })
+  // Every company crane on the job, for the days it is actually there. The lead crane used to be the only one charged.
+  if (started) {
+    const last = lastDay < job.endDate ? lastDay : job.endDate
+    for (const cid of jobCranes(job)) {
+      const c = byId(db.equipment, cid)
+      if (!c) continue
+      const days = range(job.startDate, last).filter(d => phaseOn(job, cid, d)).length
+      if (!days) continue
+      lines.push({ category: 'Crane', description: `Crane ${c.unit} internal rate · ${days} day${days > 1 ? 's' : ''} × $${c.costDay?.toLocaleString()}`, amount: days * (c.costDay ?? 0), source: 'Equipment Usage', date: job.startDate, oneTime: days < earnedDays })
+    }
+    // Hired cranes at the daily rate on the job, unless that vendor already billed this job for the crane.
+    for (const o of job.outside ?? []) {
+      if (o.status === 'Requested' || !o.rate) continue
+      const from = o.from > job.startDate ? o.from : job.startDate
+      const to = o.to < last ? o.to : last
+      if (to < from) continue
+      const vendor = db.craneVendors?.find(v => v.id === o.vendorId)?.name ?? 'vendor'
+      const billed = db.bills.some(bl => bl.status !== 'Rejected' && byId(db.vendors, bl.vendorId)?.name === vendor && bl.lines.some(l => l.jobId === job.id))
+      if (billed) continue
+      const days = diffDays(to, from) + 1
+      lines.push({ category: 'Equipment Rental', description: `Hired crane · ${vendor} · ${days} day${days > 1 ? 's' : ''} × $${o.rate.toLocaleString()}`, amount: days * o.rate, source: 'Equipment Usage', date: from, oneTime: days < earnedDays })
+    }
+  }
   if (started) {
     const mobs = [job.startDate, ...(job.endDate <= ref ? [job.endDate] : [])]
     const cfg = byId(db.configs, job.configId)

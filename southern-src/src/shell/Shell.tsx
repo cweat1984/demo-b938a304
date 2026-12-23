@@ -223,7 +223,7 @@ export default function Shell() {
             ? <button className="lg:hidden shrink-0 -ml-1 size-[44px] grid place-items-center rounded-full active:bg-surface-2" data-testid="page-back" aria-label="Back" onClick={() => useStore.getState().pageBack()}><ChevronLeft className="size-7" /></button>
             : <button className="lg:hidden shrink-0 h-[44px] w-[44px] grid place-items-center -ml-2 rounded-xl" onClick={() => setMore(true)} aria-label="Menu" data-testid="hamburger"><Menu className="size-6" /></button>}
           <div className="lg:hidden shrink-0 hidden min-[420px]:block"><Logo size={28} /></div>
-          <button onClick={() => setUI({ cmdOpen: true })} data-testid="ask" aria-label={`Ask ${company.assistantName} or search`} className="flex-1 min-w-0 max-w-xl flex items-center gap-3 h-10 px-3 sm:px-4 rounded-full bg-surface-2 border hairline text-muted hover:text-ink hover:border-faint/40 transition text-sm">
+          <button onClick={() => setUI({ cmdOpen: true })} data-testid="ask" aria-label={`Ask ${company.assistantName} or search`} className="flex-1 min-w-0 max-w-xl flex items-center gap-3 h-[44px] lg:h-10 px-3 sm:px-4 rounded-full bg-surface-2 border hairline text-muted hover:text-ink hover:border-faint/40 transition text-sm">
             <Sparkles className="size-4 text-accent" />
             <span className="truncate hidden sm:inline">Ask {company.assistantName} — “{company.modules.craneRigging ? 'which cranes are free Thursday?' : 'what equipment is free Thursday?'}”</span>
             <span className="truncate sm:hidden">Ask or search</span>
@@ -236,13 +236,13 @@ export default function Shell() {
           {!online && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warn"><WifiOff className="size-4" />Offline — changes saved on device</span>}
           <SyncChip />
           {rd.emergency && (
-            <button onClick={() => setUI({ breakdownOpen: true })} aria-label="Emergency" className="shrink-0 inline-flex items-center gap-2 h-10 px-3 md:px-4 rounded-full bg-bad-solid text-white text-sm font-semibold hover:brightness-110 shadow-[0_8px_24px_-10px_#ef4444]" data-testid="emergency">
+            <button onClick={() => setUI({ breakdownOpen: true })} aria-label="Emergency" className="shrink-0 inline-flex items-center justify-center gap-2 h-[44px] min-w-[44px] lg:h-10 lg:min-w-0 px-3 md:px-4 rounded-full bg-bad-solid text-white text-sm font-semibold hover:brightness-110 shadow-[0_8px_24px_-10px_#ef4444]" data-testid="emergency">
               <Siren className="size-4" /><span className="hidden md:inline">Emergency</span>
             </button>
           )}
           <PresentBtn />
           <UndoBar />
-          <button onClick={() => setBell(true)} className="relative shrink-0 grid size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Notifications" data-testid="bell">
+          <button onClick={() => setBell(true)} className="relative shrink-0 grid size-[44px] lg:size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Notifications" data-testid="bell">
             <Bell className="size-5" />
             {unread > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-bad text-[10px] font-bold text-white grid place-items-center num">{unread}</span>}
           </button>

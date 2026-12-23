@@ -1016,6 +1016,16 @@ export function seed(): T.DB {
     }
     if (now) now.outside = [{ id: 'oc-1', vendorId: 'cv-1', size: '220t', type: 'All-terrain', operator: 'Wade (Red Dirt)', phone: '(405) 555-0182', role: 'Work assist', from: T0, to: T0, hours: { from: '07:00', to: '12:00' }, rate: 4200, po: 'PO-7731', status: 'Confirmed' }]
     if (nxt) nxt.outside = [{ id: 'oc-2', vendorId: 'cv-2', size: '110t', type: 'All-terrain', operator: 'Cody Barnes', phone: '(918) 555-0142', role: 'Rig-up assist', from: nxt.rig?.length ? ad(nxt.rig[0].hookReady, -nxt.rig[0].upDays) : ad(nxt.startDate, -2), to: ad(nxt.rig?.[0]?.hookReady ?? nxt.startDate, -1), rate: 2800, status: 'Requested' }]
+    // Assist cranes are added after the lead-crane placement above. A crane on a job today is On Job, not sitting in the yard.
+    jobs.filter(j => j.stage !== 'Quote' && j.stage !== 'Awarded' && j.stage !== 'Complete' && j.status !== 'Complete' && j.startDate <= T0 && j.endDate >= T0).forEach(j => {
+      const site = sites.find(s => s.id === j.siteId)
+      for (const id of [j.craneId, ...(j.craneIds ?? [])]) {
+        const c = id ? equipment.find(e => e.id === id) : undefined
+        if (!c || c.status === 'Maintenance' || c.status === 'Out of Service' || c.status === 'On Job') continue
+        c.status = 'On Job'; c.route = undefined
+        if (site) { c.lat = site.lat + 0.003; c.lng = site.lng - 0.003 }
+      }
+    })
   }
   // one answer for "who supervises this job": the Supervisor on its crew (today, else its first crew day) — same rule as field/jobFacts siteSupervisor
   jobs.forEach(j => {

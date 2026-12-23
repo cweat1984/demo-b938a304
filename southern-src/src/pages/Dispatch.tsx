@@ -132,7 +132,7 @@ export default function Dispatch() {
             {date !== today() && <Button size="sm" variant="ghost" onClick={() => setDate(today())}>Today</Button>}
             <div className="ml-auto flex items-center gap-2">
               <Segmented size="sm" value={compact ? 'compact' : 'cards'} onChange={v => setCompact(v === 'compact')} options={[{ value: 'cards', label: 'Cards' }, { value: 'compact', label: 'Compact' }]} />
-              <button onClick={() => setOnlyIssues(!onlyIssues)} className={cn('rounded-full px-3 py-1.5 text-sm font-semibold inline-flex items-center gap-1.5 border transition', onlyIssues ? 'bg-bad-solid text-white border-transparent' : issueCount ? 'border-bad/40 text-bad bg-bad/10' : 'border-ok/40 text-ok bg-ok/10')} data-testid="issues-toggle">
+              <button onClick={() => setOnlyIssues(!onlyIssues)} className={cn('rounded-full px-3 py-1.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 border transition', onlyIssues ? 'bg-bad-solid text-white border-transparent' : issueCount ? 'border-bad/40 text-bad bg-bad/10' : 'border-ok/40 text-ok bg-ok/10')} data-testid="issues-toggle">
                 {issueCount ? <AlertTriangle className="size-4" /> : <Check className="size-4" />}{issueCount ? `${issueCount} conflict${issueCount > 1 ? 's' : ''}` : 'No conflicts'}{gaps ? ` · ${gaps} gap${gaps > 1 ? 's' : ''}` : ''}
               </button>
               <button className="btn-icon hidden xl:inline-flex" onClick={() => setRail(!rail)} aria-label="Toggle pool">{rail ? <PanelRightClose className="size-5" /> : <PanelRightOpen className="size-5" />}</button>
@@ -209,7 +209,7 @@ function JobCard({ job, date, conflicts, onOpen, onRemove, onCrane, dragging, on
 function OpenSlot({ jobId, position, onPick }: { jobId: string; position: T.CrewPosition; onPick: () => void }) {
   const uid = useId()
   const { setNodeRef, isOver } = useDroppable({ id: `slot:${jobId}:${position}:${uid}`, data: { jobId, position } })
-  return <button type="button" data-testid="open-slot" onClick={onPick} ref={setNodeRef as never} className={cn('text-left rounded-xl border border-dashed px-2.5 py-2 text-xs font-semibold transition', isOver ? 'border-accent bg-accent/10 text-accent' : 'border-warn/50 text-warn bg-warn/5')}>+ {position}</button>
+  return <button type="button" data-testid="open-slot" onClick={onPick} ref={setNodeRef as never} className={cn('text-left rounded-xl border border-dashed px-2.5 py-2 min-h-[44px] text-xs font-semibold transition', isOver ? 'border-accent bg-accent/10 text-accent' : 'border-warn/50 text-warn bg-warn/5')}>+ {position}</button>
 }
 
 function PersonChip({ empId, fromJobId, position, source, bad, onRemove, overlay, sub }: { empId: string; fromJobId?: string; position?: T.CrewPosition; source?: T.Assignment['source']; bad?: boolean; onRemove?: () => void; overlay?: boolean; sub?: string }) {
@@ -225,7 +225,7 @@ function PersonChip({ empId, fromJobId, position, source, bad, onRemove, overlay
         <span className="block text-xs font-semibold truncate">{e.first} {e.last[0]}.{source === 'Crane crew' && <Construction className="inline size-3 ml-1 text-muted" />}</span>
         <span className="block text-[10px] text-muted truncate">{sub ?? position ?? e.craft}{e.hallHand ? ' · Hall' : ''}</span>
       </span>
-      {onRemove && <button onPointerDown={ev => ev.stopPropagation()} onClick={ev => { ev.stopPropagation(); onRemove() }} className="opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 pointer-coarse:size-9 pointer-coarse:-my-1.5 pointer-coarse:-mr-1.5 size-5 grid place-items-center rounded-full hover:bg-bad/20 text-muted hover:text-bad transition" aria-label={`Remove ${e.first}`}><X className="size-3" /></button>}
+      {onRemove && <button onPointerDown={ev => ev.stopPropagation()} onClick={ev => { ev.stopPropagation(); onRemove() }} className="opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 max-[1100px]:opacity-100 max-[1100px]:size-[44px] max-[1100px]:-my-1.5 max-[1100px]:-mr-1.5 size-5 grid place-items-center rounded-full hover:bg-bad/20 text-muted hover:text-bad transition" aria-label={`Remove ${e.first}`}><X className="size-3" /></button>}
     </div>
   )
 }
