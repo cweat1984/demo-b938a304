@@ -16,6 +16,7 @@ import { useAlerts } from '../components/Notifications'
 import { useOrgLabel } from '../components/OrgFilter'
 import type * as T from '../data/types'
 import { ObservanceBanner } from '../components/Flag'
+import { FieldAlertList } from '../components/FieldAlerts'
 import { canSeeMoney } from '../data/roles'
 import { GuestRolesCard } from '../guest/GuestSwitch'
 import { guestContext } from '../guest/pass'
@@ -100,6 +101,7 @@ export default function Command() {
       {session.role === 'guest' && <GuestRolesCard />}
 
       <ObservanceBanner date={t} />
+      <FieldAlertList />
       {brief > 0 && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="card p-5 flex items-start gap-4 accent-glow border-accent/40" data-testid="briefing-card">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Sparkles className="size-5" /></span>

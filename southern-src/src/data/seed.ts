@@ -1045,7 +1045,7 @@ export function seed(): T.DB {
   }
   return ensurePayRules({
     windSites,
-    version: DB_VERSION, tenantId: 'tenant-slh', company: { id: 'tenant-slh', name: 'Southern Lifting & Hoisting', shortName: 'SLH', assistantName: 'Southern', phone: '(405) 555-0100', modules: { craneRigging: true } }, seededAt: new Date().toISOString(), employees, certs, equipment, configs, customers, sites, jobs, assignments, absences, travel, time, tickets, breakdowns, workOrders, items, checkouts, invLedger, pos, partsRequests, cycleCounts, timeRecs, infoChanges, certShares, sds, hires, notices, audit,
+    version: DB_VERSION, tenantId: 'tenant-slh', company: { id: 'tenant-slh', name: 'Southern Lifting & Hoisting', shortName: 'SLH', assistantName: 'Southern', phone: '(405) 555-0100', modules: { craneRigging: true } }, seededAt: new Date().toISOString(), employees, certs, equipment, configs, customers, sites, jobs, assignments, absences, travel, time, tickets, breakdowns, fieldAlerts: [], workOrders, items, checkouts, invLedger, pos, partsRequests, cycleCounts, timeRecs, infoChanges, certShares, sds, hires, notices, audit,
     craneVendors, contacts, clocks: [], costs, fuel, dvirs, history, divisions: DIVISIONS, branches: BRANCHES, vendors, bills, invoices, pto, hrRecords, incidents, talks, inspections,
   })
 }

@@ -8,6 +8,7 @@ import { inScope, byId, serviceStatus, fullName, eqLabel } from '../data/logic'
 import { cn, fmtDate, timeAgo, today, addDays, money, num } from '../lib/util'
 import { PageHeader, Segmented, Badge, Button, Modal, Field, Card, CallButton } from '../components/ui'
 import { EqStatus } from '../components/bits'
+import { FieldAlertList } from '../components/FieldAlerts'
 
 const COLS: T.WoStatus[] = ['Open', 'In Progress', 'Waiting Parts', 'Ready for Release']
 const PRI_TONE = { Critical: 'bad', High: 'warn', Normal: 'info', Low: 'neutral' } as const
@@ -43,6 +44,7 @@ export default function Shop() {
           </div>) })}
       </div>}
       {tab === 'breakdowns' && <div className="flex flex-col gap-3">
+        <FieldAlertList />
         {bds.map(b => { const u = byId(db.equipment, b.unitId)!; return (
           <Card key={b.id} className={cn(b.status !== 'Resolved' && b.severity.startsWith('Down') && 'border-bad/40')}>
             <div className="flex flex-wrap items-start gap-4">

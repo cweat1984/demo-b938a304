@@ -23,6 +23,7 @@ import JobRig from './JobRig'
 import { RescheduleButton, JobLog } from './Reschedule'
 import { jobCranes } from '../data/rig'
 import JobExtras, { BillingReviewList } from './JobExtras'
+import { SiteNeedChips } from './SiteNeedChips'
 
 const STAGES: T.JobStage[] = ['Quote', 'Awarded', 'Scheduled', 'In Progress', 'Complete', 'Invoiced', 'Paid']
 export const navUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
@@ -110,6 +111,7 @@ export default function JobView({ job, initialTab }: { job: T.Job; initialTab?: 
             {!cfg && job.trailerIds.length > 0 && <Kv k="Trailers" v={job.trailerIds.map(id => byId(db.equipment, id)?.unit).join(', ')} />}
             <Kv k="Extra equipment" v={job.extraEquipment.join(', ') || '—'} />
             <Kv k="Required certs" v={job.requiredCerts.join(', ')} />
+            <div className="py-2"><SiteNeedChips compact editable={['owner', 'ops', 'dispatch'].includes(role)} requiredCerts={job.requiredCerts} extraEquipment={job.extraEquipment} onChange={n => actions.updateJob(job.id, n, 'Updated site clearance and support gear')} /></div>
             <Kv k="Supervisor" v={<EmpRef id={siteSupervisor(db, job, today())?.id ?? job.supervisorId} />} />
             <Kv k="Project manager" v={<EmpRef id={job.pmId} />} />
             <Kv k="Union / local" v={jobLocal} />

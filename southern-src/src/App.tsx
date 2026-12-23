@@ -42,6 +42,7 @@ function useTheme() {
       applyTokens(t, root, resolveKey(prefs, matchMedia('(prefers-color-scheme: dark)').matches))
       const dark = t.dark
       root.style.setProperty('--fs', { S: '14px', M: '15px', L: '16.5px', XL: '18px' }[prefs.fontSize])
+      root.dataset.textSize = prefs.fontSize === 'L' || prefs.fontSize === 'XL' ? 'large' : 'standard'
       root.style.setProperty('--font-ui', prefs.font === 'Barlow' ? '"Barlow", system-ui, sans-serif' : prefs.font === 'System' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : '"Inter Variable", system-ui, sans-serif')
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg); void dark
     }

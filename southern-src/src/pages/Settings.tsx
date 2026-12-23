@@ -57,7 +57,15 @@ function Look() {
       <PresentCard />
       <Card><div className="font-semibold mb-1">Theme</div><div className="text-sm text-muted mb-4">Paint jobs from Southern Transport’s favorite rigs — plus the SLH crane gray.</div><ThemePicker /></Card>
       <Card className="grid md:grid-cols-2 gap-6">
-        <div><div className="font-semibold mb-3">Text size</div><Segmented value={prefs.fontSize} onChange={v => setPrefs({ fontSize: v })} options={(['S', 'M', 'L', 'XL'] as const).map(v => ({ value: v, label: v }))} /></div>
+        <div data-testid="text-size">
+          <div className="font-semibold mb-3">Text size</div>
+          <Segmented value={prefs.fontSize === 'L' || prefs.fontSize === 'XL' ? 'XL' : 'M'} onChange={v => setPrefs({ fontSize: v })} options={[{ value: 'M', label: 'Standard' }, { value: 'XL', label: 'Large' }]} />
+          <div className="text-xs text-muted mt-2">Large helps in bright sun or with gloves. Saved on this device.</div>
+        </div>
+        <div>
+          <div className="font-semibold mb-3">Light / Dark</div>
+          <Segmented value={prefs.mode ?? 'dark'} onChange={v => setPrefs({ mode: v })} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+        </div>
         <div><div className="font-semibold mb-3">Font</div><Segmented value={prefs.font} onChange={v => setPrefs({ font: v })} options={(['Inter', 'Barlow', 'System'] as const).map(v => ({ value: v, label: v }))} /></div>
       </Card>
       <DesignModeCard />

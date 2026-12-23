@@ -278,6 +278,8 @@ export interface TimeEntry {
   mealMin: number
   hours: number
   perDiems: PerDiem[]
+  /** Crane / truck the hours were worked on, when the crew logged it. */
+  unitId?: string
   status: 'Submitted' | 'Approved' | 'Exported' | 'Flagged'
   note?: string
   approvedBy?: string
@@ -316,6 +318,22 @@ export interface EodTicket {
 export interface Contact { id: string; label: string; name: string; phone: string; group: 'Dispatch' | 'Office' | 'Shop' | 'Safety' | 'HR' | 'Payroll' | 'Sales' | 'Emergency'; primary?: boolean }
 
 export interface ClockState { employeeId: string; jobId?: string; inAt: string; breakStart?: string; breakMin: number }
+
+export type FieldAlertKind = 'Equipment breakdown' | 'Safety incident' | 'Rigging / gear issue' | 'Weather hold'
+/** One-tap field report: breakdown, safety, rigging, or weather. Dispatch / shop / command can mark it resolved. */
+export interface FieldAlert {
+  id: string
+  kind: FieldAlertKind
+  jobId?: string
+  unitId?: string
+  note?: string
+  reportedBy: string
+  reportedById?: string
+  reportedAt: string
+  status: 'Open' | 'Resolved'
+  resolvedAt?: string
+  resolvedBy?: string
+}
 
 export type BreakdownKind = 'Tire Blowout' | 'Truck Issue' | 'Crane Issue' | 'Trailer Issue' | 'Equipment Issue' | 'Hydraulic Leak' | 'Electrical'
 export interface Breakdown {
@@ -624,6 +642,8 @@ export interface DB {
   /** Req H: changes that affect billing, for office review. */
   billingReview?: BillingReview[]
   breakdowns: Breakdown[]
+  /** Field one-tap breakdown / incident / weather reports. */
+  fieldAlerts?: FieldAlert[]
   workOrders: WorkOrder[]
   items: InventoryItem[]
   checkouts: Checkout[]

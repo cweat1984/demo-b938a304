@@ -4,7 +4,8 @@ import { useCompany, storeLabel } from '../data/brand'
 import { Command } from 'cmdk'
 import { motion, AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
-import { Sparkles, ArrowRight, User, Truck, Briefcase, Package, Plus, Siren, CornerDownLeft, FileText } from 'lucide-react'
+import { Sparkles, ArrowRight, User, Truck, Briefcase, Package, Plus, Siren, CornerDownLeft, FileText, Wind } from 'lucide-react'
+import { searchWindSitesLite } from '../data/windSitesLite'
 import { useStore } from '../data/store'
 import { roleDef, PAGES } from '../data/roles'
 import { ask, askSuggestions } from '../data/ask'
@@ -41,7 +42,8 @@ export default function CommandBar() {
     const place = t.replace(/^(who('| i)?s|who is|what('| i)?s|jobs?|work)\s+(in|at|near)\s+|^(in|at|near)\s+/, '').trim()
     if (place.length >= 3 && !out.length) db.jobs.filter(j => j.stage !== 'Paid' && (customerOf(db, j).name.toLowerCase().includes(place) || siteOf(db, j).city.toLowerCase() === place || siteOf(db, j).name.toLowerCase().includes(place))).sort((a, b) => (b.startDate > a.startDate ? 1 : -1)).slice(0, 4).forEach(j => out.push({ k: 'c' + j.id, label: `#${j.jobNo} ${customerOf(db, j).name}`, sub: `${siteOf(db, j).city} · ${j.name} · ${j.status}`, icon: <Briefcase className="size-4 text-muted" />, ref: { type: 'job', id: j.id } }))
     db.employees.filter(e => `${e.first} ${e.last}`.toLowerCase().includes(t)).slice(0, 4).forEach(e => out.push({ k: 'p' + e.id, label: fullName(e), sub: e.craft, icon: <User className="size-4 text-muted" />, ref: { type: 'employee', id: e.id } }))
-    return out.slice(0, 8) }, [db, q])
+    searchWindSitesLite(t).slice(0, 3).forEach(s => out.push({ k: 'w' + s.id, label: s.name, sub: `${s.county} Co., ${s.st} · ${s.operator}`, icon: <Wind className="size-4 text-muted" />, ref: { type: 'windfarm', id: s.id } }))
+    return out.slice(0, 10) }, [db, q])
   const pageHits = useMemo(() => searchDests(dests, q).slice(0, 5), [dests, q])
   useEffect(() => { const h = (e: Event) => setQ(String((e as CustomEvent).detail ?? '')); window.addEventListener('sc-cmd-q', h); return () => window.removeEventListener('sc-cmd-q', h) }, [])
   const item = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm cursor-pointer data-[selected=true]:bg-surface-2 aria-selected:bg-surface-2'
@@ -125,6 +127,9 @@ export default function CommandBar() {
                         </Command.Group>
                         <Command.Group heading={<span className="label px-2">Invoices</span>}>
                           {db.invoices.slice(0, 60).map(i => <Command.Item key={i.id} value={`${i.invNo} invoice`} className={item} onSelect={() => { close(); openRef({ type: 'invoice', id: i.id }) }}><FileText className="size-4 text-muted" />{i.invNo}</Command.Item>)}
+                        </Command.Group>
+                        <Command.Group heading={<span className="label px-2">Wind sites</span>}>
+                          {searchWindSitesLite(q).slice(0, 6).map(s => <Command.Item key={s.id} value={`${s.name} ${s.st} ${s.county} ${s.operator} ${s.model} wind`} className={item} onSelect={() => { close(); openRef({ type: 'windfarm', id: s.id }) }} data-testid="cmd-wind"><Wind className="size-4 text-muted" /><span className="font-medium">{s.name}</span><span className="text-muted truncate">{s.county} Co., {s.st} · {s.model}</span></Command.Item>)}
                         </Command.Group>
                       </>
                     )}

@@ -14,6 +14,7 @@ import { nextWindow, byId } from '../data/logic'
 import { distMiles } from '../data/seed'
 import { navUrl } from '../field/kit'
 import { cn, num, fmtDate } from '../lib/util'
+import { WindSitesLookup } from '../components/WindSitesLookup'
 
 const PIN_KINDS: T.SitePinKind[] = ['O&M', 'Gate', 'Laydown', 'Substation', 'Other']
 
@@ -57,6 +58,7 @@ function Directory() {
   return (
     <div className="max-w-[1400px] mx-auto">
       <PageHeader eyebrow="Sales · wind farm directory" title="Wind Farms" sub={`${num(list.length)} farms · ${num(tot.n)} turbines · ${num(Math.round(tot.mw))} MW in view`} actions={<Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />} />
+      <div className="card p-4 mb-5"><WindSitesLookup /></div>
       <div className="flex gap-2 items-center mb-3">
         <div className="relative flex-1 sm:flex-none sm:w-80"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" placeholder="Farm or county" value={q} onChange={e => setQ(e.target.value)} data-testid="wf-search" /></div>
         <button onClick={() => setSheet(true)} data-testid="wf-filters" className="shrink-0 inline-flex items-center gap-2 rounded-full px-4 h-11 text-sm font-semibold border border-line hover:bg-surface-2"><SlidersHorizontal className="size-4" />Filters{chips.length > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-accent-ink text-[11px] num">{chips.length}</span>}</button>
