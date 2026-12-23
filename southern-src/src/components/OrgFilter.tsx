@@ -24,7 +24,7 @@ export default function OrgFilter() {
     <>
       <button onClick={() => setOpen(true)} data-testid="org-filter" aria-label={`Company view: ${label}`} className={cn('shrink-0 inline-flex items-center gap-2 h-11 min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 rounded-full border hairline text-sm font-semibold hover:bg-surface-2 transition', label !== 'All Company' && 'border-accent/50 text-accent')}>
         {d ? <span className="size-2.5 rounded-full" style={{ background: d.color }} /> : <Building2 className="size-4" />}
-        <span className="max-w-[160px] truncate">{label}</span>
+        <span className="max-w-[9rem] truncate hidden min-[480px]:inline">{label}</span>
         <ChevronDown className="size-4 opacity-60" />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Company view" sub="Every screen, number and report follows this filter." width={440}>

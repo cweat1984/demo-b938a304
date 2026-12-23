@@ -5,7 +5,7 @@ import * as Icons from 'lucide-react'
 import type * as T from '../data/types'
 import { useStore } from '../data/store'
 import { byId, fullName } from '../data/logic'
-import { today, cn } from '../lib/util'
+import { today, cn, dayPart } from '../lib/util'
 import { buildBriefing, type BriefItem, type BriefTo } from '../data/briefing'
 import { useCompany } from '../data/brand'
 import BriefVoiceButton, { useBriefSpeech } from './BriefVoice'
@@ -44,7 +44,7 @@ export default function RoleBriefing({ role, onItem, compact }: { role: T.RoleKe
     if (!to) return
     if (onItem?.(to)) return
     if ('ref' in to) open(to.ref)
-    else if ('page' in to) { if (to.hash) { sessionStorage.setItem('page-sub:' + to.page, to.hash); window.dispatchEvent(new CustomEvent('page-sub', { detail: to })) } location.hash = '/' + to.page }
+    else if ('page' in to) { if (to.hash) { sessionStorage.setItem('page-sub:' + to.page, to.hash); window.dispatchEvent(new CustomEvent('page-sub', { detail: to })) } useStore.getState().go(to.page) }
     else if ('sds' in to) setSds(to.sds)
     else if ('href' in to) { if (to.href.startsWith('tel:')) location.href = to.href; else window.open(to.href, '_blank', 'noopener') }
     else if ('fieldJob' in to) open({ type: 'job', id: to.fieldJob })
@@ -57,13 +57,13 @@ export default function RoleBriefing({ role, onItem, compact }: { role: T.RoleKe
       {!shown && (offer ? (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="card p-4 sm:p-5 flex items-center gap-4 accent-glow border-accent/40" data-testid="briefing-offer">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Sparkles className="size-5" /></span>
-          <div className="flex-1 min-w-0"><div className="font-semibold">Your {new Date().getHours() < 12 ? 'morning' : 'daily'} briefing is ready</div><div className="text-sm text-muted truncate">{count} things for today{urgent ? ` · ${urgent} need you` : ''} · about a minute</div></div>
+          <div className="flex-1 min-w-0"><div className="font-semibold">Your {dayPart() === 'morning' ? 'morning' : 'daily'} briefing is ready</div><div className="text-sm text-muted truncate">{count} things for today{urgent ? ` · ${urgent} need you` : ''} · about a minute</div></div>
           <button onClick={dismissOffer} className="text-sm text-muted hover:text-ink hidden sm:block">Not now</button>
           <BriefVoiceButton speech={speech} />
           <button onClick={play} className="h-11 px-5 rounded-full bg-accent text-accent-ink font-semibold inline-flex items-center gap-2 press" data-testid="role-briefing-btn"><Play className="size-4" />Play</button>
         </motion.div>
       ) : (
-        <span className="self-start inline-flex items-center gap-1"><button onClick={play} className="h-11 px-5 rounded-full border hairline bg-surface hover:bg-surface-2 font-semibold inline-flex items-center gap-2 press text-sm" data-testid="role-briefing-btn"><Play className="size-4 text-accent" />{new Date().getHours() < 12 ? 'Morning' : 'Daily'} briefing{urgent ? <span className="ml-1 rounded-full bg-bad-solid text-white text-[11px] px-2 h-5 inline-flex items-center">{urgent}</span> : null}</button><BriefVoiceButton speech={speech} /></span>
+        <span className="self-start inline-flex items-center gap-1"><button onClick={play} className="h-11 px-5 rounded-full border hairline bg-surface hover:bg-surface-2 font-semibold inline-flex items-center gap-2 press text-sm" data-testid="role-briefing-btn"><Play className="size-4 text-accent" />{dayPart() === 'morning' ? 'Morning' : 'Daily'} briefing{urgent ? <span className="ml-1 rounded-full bg-bad-solid text-white text-[11px] px-2 h-5 inline-flex items-center">{urgent}</span> : null}</button><BriefVoiceButton speech={speech} /></span>
       ))}
       <AnimatePresence>{shown && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="card p-4 sm:p-5 flex flex-col gap-4 accent-glow border-accent/40" data-testid="role-briefing-card">

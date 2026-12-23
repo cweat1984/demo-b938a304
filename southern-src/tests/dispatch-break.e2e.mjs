@@ -205,6 +205,7 @@ await attempt('6. A double-click on Undo reverts two crew edits. Other buttons i
     window.__actions.assign(job.id, d1, e2.id, 'Rigger')
     return { job: job.id, d1, e1: e1.id, e2: e2.id }
   })
+  if (await p.locator('[data-testid=undo-menu]').count()) await p.locator('[data-testid=undo-menu]').click()
   await p.locator('[data-testid=undo-btn]').dblclick()
   await p.waitForTimeout(250)
   const left = await p.evaluate(ids => ({

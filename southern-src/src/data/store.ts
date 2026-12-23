@@ -203,6 +203,12 @@ export const useStore = create<State>((set, get) => ({
     const filter = s ? (loadFilter(s) ?? scopeFor(db, s.role, s.employeeId)) : get().ui.filter
     // dive3 F5: a separation dated in the future takes effect once its last day has passed
     for (const e of db.employees) if (e.term && e.status !== 'Inactive' && e.term.lastDay < today()) { e.status = 'Inactive'; e.supervisorId = undefined; stopPunch(db, e.id, 'Clock stopped at separation — payroll to review') }
+    // An assist crane added to a job that is running today belongs on that job, including demo data saved before this check.
+    for (const e of db.equipment) {
+      if (e.category !== 'Crane' || e.status === 'Maintenance' || e.status === 'Out of Service') continue
+      const on = db.jobs.some(j => isLive(j) && j.status !== 'Complete' && j.stage !== 'Invoiced' && j.stage !== 'Paid' && j.startDate <= today() && j.endDate >= today() && jobCranes(j).includes(e.id))
+      if (on && e.status !== 'On Job') { e.status = 'On Job'; e.route = undefined }
+    }
     set({ db, ready: true, ui: { ...get().ui, page, filter, denied: s && hp && hp !== page ? hp : null } })
     if (EMBED_ROLE && !get().session) { get().signIn(EMBED_ROLE); if (hp && roleDef(EMBED_ROLE).pages.includes(hp)) get().go(hp) }
     if (live) live.onmessage = (ev: MessageEvent) => {
@@ -1405,12 +1411,15 @@ export const actions = {
     const db0 = S().db; const j = byId(db0.jobs, jobId)!
     { const u = byId(db0.equipment, craneId); if (u && (u.status === 'Maintenance' || u.status === 'Out of Service')) return; if (u && annualExpired(u)) return } // dive3 M1 + shop M7: down or past-annual cranes can't be added
     S().commit('Added crane to job', `Job #${j.jobNo}`, [`crane ${byId(db0.equipment, craneId)?.unit ?? craneId}`, conflict ? `⚠ ${conflict}` : ''].filter(Boolean).join(' · '), db => { const jj = byId(db.jobs, jobId)!; if (!jj.craneId) jj.craneId = craneId; else if (jj.craneId !== craneId) jj.craneIds = [...new Set([...(jj.craneIds ?? []), craneId])]
+      const u = byId(db.equipment, craneId); if (u && u.status !== 'Maintenance' && u.status !== 'Out of Service' && jj.startDate <= today() && jj.endDate >= today() && jj.status !== 'Complete') { u.status = 'On Job'; u.route = undefined }
       notifyJobCrew(db, jobId, `Job #${j.jobNo}: crane ${byId(db0.equipment, craneId)?.unit ?? ''} added`, 'Dispatch added this crane to the job — check the rig days.') }) // dive3 M14
   },
   removeJobCrane(jobId: string, craneId: string) {
     const db0 = S().db; const j = byId(db0.jobs, jobId)!
     const snap = { craneIds: j.craneIds, rig: j.rig, craneHours: j.craneHours } // dive3 M9: kept for Undo
     S().commit('Removed crane from job', `Job #${j.jobNo}`, `crane ${byId(db0.equipment, craneId)?.unit ?? craneId}`, db => { const jj = byId(db.jobs, jobId)!; jj.craneIds = (jj.craneIds ?? []).filter(x => x !== craneId); jj.rig = (jj.rig ?? []).filter(p => p.craneId !== craneId); if (jj.craneHours?.[craneId]) { const { [craneId]: _x, ...rest } = jj.craneHours; void _x; jj.craneHours = rest }
+      const u = byId(db.equipment, craneId); const still = db.jobs.some(x => x.id !== jobId && isLive(x) && x.status !== 'Complete' && x.startDate <= today() && x.endDate >= today() && jobCranes(x).includes(craneId))
+      if (u && u.status === 'On Job' && !still) u.status = 'Available'
       notifyJobCrew(db, jobId, `Job #${j.jobNo}: crane ${byId(db0.equipment, craneId)?.unit ?? ''} removed`, 'Dispatch took this crane off the job.') })
     return snap
   },

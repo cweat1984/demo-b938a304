@@ -427,8 +427,12 @@ bug('14 Paychex overtime does not match job cost for the same hours', async () =
   })
   expect(setup.hours === 50, `expected 50 hours submitted, got ${setup.hours}`)
   await page.evaluate(() => window.__store.getState().go('time'))
-  await page.getByRole('button', { name: 'Previous week' }).click()
-  await page.waitForTimeout(300)
+  for (let i = 0; i < 12; i++) {
+    const label = await page.locator('span.w-36.text-center').innerText()
+    if (/^Nov 2\b/.test(label)) break
+    await page.getByRole('button', { name: 'Previous week' }).click()
+    await page.waitForTimeout(150)
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('[data-testid=time-paychex]').click(),

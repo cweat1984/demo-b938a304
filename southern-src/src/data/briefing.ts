@@ -3,7 +3,7 @@ import type * as T from './types'
 import type { PageKey } from './roles'
 import { byId, fullName, customerOf, siteOf, certBand, jobConflicts, jobsOn, crewOn, assignmentsFor, serviceStatus, agingBucket, jobCosting, costJobs, yearSeries, isLive, inScope, overtimeByEntry, type OrgFilter } from './logic'
 import { payRulesOf, ruleBlurb, ruleFor } from './payRules'
-import { today, addDays, money, fmtDate, diffDays, startOfWeek } from '../lib/util'
+import { today, addDays, money, fmtDate, diffDays, startOfWeek, greet, inPayWeek } from '../lib/util'
 import { isOpen, isLow, sdsExpired, rollup, isSwag, targetUnit } from './invcore'
 import { companyOf } from './brand'
 import { WIND_DEMO } from './wind/demo'
@@ -15,7 +15,6 @@ export interface BriefSection { title: string; icon: string; items: BriefItem[];
 export interface Briefing { title: string; text: string; sections: BriefSection[]; map?: { lat: number; lng: number; label: string } }
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
-const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h) }
 /** Demo forecast (deterministic per site + day). Swap for a weather API in production. */
 export function siteWeather(site: { id: string; lat: number }, date = today()) {
@@ -63,7 +62,7 @@ export function buildBriefing(db: T.DB, role: T.RoleKey, me: T.Employee | undefi
     const jobIds = new Set(job ? [job.id] : [])
     const units = new Set([me?.homeTruckId, me?.homeCraneId, job?.craneId].filter(Boolean) as string[])
     const sdsIds = [...new Set([...db.checkouts.filter(x => (x.jobId && jobIds.has(x.jobId)) || units.has(targetUnit(db, x.target) ?? '')).map(x => byId(db.items, x.itemId)?.sdsId), 'sds-3', 'sds-5', 'sds-10'].filter(Boolean) as string[])].slice(0, 6)
-    const weekRows = me ? db.time.filter(x => x.employeeId === me.id && x.date > addDays(t, -7)) : []
+    const weekRows = me ? db.time.filter(x => x.employeeId === me.id && inPayWeek(x.date, t)) : []
     const week = weekRows.reduce((s, x) => s + x.hours, 0)
     const minePay = me ? overtimeByEntry(db) : undefined
     const otH = weekRows.reduce((s, x) => s + (minePay?.get(x.id)?.ot ?? 0) + (minePay?.get(x.id)?.dt ?? 0), 0)
@@ -94,7 +93,7 @@ export function buildBriefing(db: T.DB, role: T.RoleKey, me: T.Employee | undefi
         ]),
         sec('Chemicals on the job & truck', 'FlaskConical', sdsIds.map(id => byId(db.sds, id)).filter(Boolean).map(s => ({ label: s!.product, sub: `${s!.signal === 'None' ? 'SDS' : s!.signal} · first aid, PPE, spill`, to: { sds: s!.id }, tone: s!.signal === 'Danger' ? 'bad' : undefined } as BriefItem))),
         sec('Timecards needing a reason', 'AlertTriangle', myRecon.map(d => ({ label: `${fmtDate(d.date)} · ${d.diff > 0 ? '+' : ''}${fmtH(d.diff)} vs tickets`, sub: promptText(d), tone: 'bad', to: { page: 'field', hash: 'time' }, testid: 'brief-recon' } as BriefItem))),
-        sec('Hours this week', 'Clock', [{ label: `${week.toFixed(1)} hours`, sub: otH >= 0.5 ? `${otH.toFixed(1)} h overtime or double time · ${me ? ruleBlurb(ruleFor(payRulesOf(db), me)) : ''}` : 'Last 7 days · tap for time', to: { page: 'field', hash: 'time' }, testid: 'brief-ot' }]),
+        sec('Hours this week', 'Clock', [{ label: `${week.toFixed(1)} hours`, sub: otH >= 0.5 ? `${otH.toFixed(1)} h overtime or double time · ${me ? ruleBlurb(ruleFor(payRulesOf(db), me)) : ''}` : 'This pay week · tap for time', to: { page: 'field', hash: 'time' }, testid: 'brief-ot' }]),
       ],
     }
   }

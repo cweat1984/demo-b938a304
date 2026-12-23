@@ -9,7 +9,7 @@ import type * as T from '../data/types'
 import { useStore, actions } from '../data/store'
 import { byId, fullName, crewOn, customerOf, siteOf } from '../data/logic'
 import { dtContext, payRulesOf, ruleBlurb, ruleFor, splitEntries, sumSlices, wagesOf } from '../data/payRules'
-import { today, addDays, cn, fmtDate } from '../lib/util'
+import { today, addDays, cn, fmtDate, inPayWeek } from '../lib/util'
 import { Button, Field, Badge, Avatar, CallButton, confirmChoice } from '../components/ui'
 import { PER_DIEM_RATES } from '../data/seed'
 import WindJobCard from '../components/WindJob'
@@ -26,7 +26,7 @@ function weekPay(db: T.DB, entries: T.TimeEntry[], emp: T.Employee) {
   const hours = entries.reduce((s, t) => s + t.hours, 0)
   const pd = entries.reduce((s, t) => s + t.perDiems.reduce((a, p) => a + (PER_DIEM_RATES[p] ?? 0), 0), 0)
   const wages = wagesOf(emp.rate, slice)
-  return { hours, reg: slice.reg, ot: slice.ot, dt: slice.dt, otMult: slice.otMult, dtMult: slice.dtMult, pd, wages, gross: wages + pd, net: wages * 0.76 + pd, blurb: ruleBlurb(rule) }
+  return { hours, reg: slice.reg, ot: slice.ot, dt: slice.dt, otMult: slice.otMult, dtMult: slice.dtMult, otWeight: slice.otWeight, dtWeight: slice.dtWeight, pd, wages, gross: wages + pd, net: wages * 0.76 + pd, blurb: ruleBlurb(rule) }
 }
 
 export function MyPay() {
@@ -39,7 +39,7 @@ function MyPayInner() {
   const jobLocal = useJobLocal(current)
   const t = today(), wk = monday(t)
   const mine = db.time.filter(x => x.employeeId === me.id)
-  const thisWeek = weekPay(db, mine.filter(x => x.date >= wk && x.date <= t), me)
+  const thisWeek = weekPay(db, mine.filter(x => inPayWeek(x.date, t)), me)
   // past weeks: real approved time where we have it, otherwise a typical demo week (5 × 10 h, hotel per diem)
   const demoWeek = (from: string, n: number): T.TimeEntry[] => [0, 1, 2, 3, 4].map(d => ({ id: `demo-${n}-${d}`, employeeId: me.id, date: addDays(from, d), activity: 'Lifting & Hoisting', start: '06:00', end: '16:30', mealMin: 30, hours: n % 2 ? 10 : 9, perDiems: ['Hotel'], status: 'Exported', submittedAt: '' }))
   const stubs = [1, 2, 3, 4].map(n => { const from = addDays(wk, -7 * n), to = addDays(from, 6); const real = mine.filter(x => x.date >= from && x.date <= to); if (!real.length && (me.hireDate ?? '') > from) return null; return { from, to, paid: addDays(to, 5), ...weekPay(db, real.length ? real : demoWeek(from, n), me) } }).filter((x): x is NonNullable<typeof x> => !!x) // dive2 field M6: no invented stubs before the hire date
@@ -59,7 +59,7 @@ function MyPayInner() {
     <div className="label px-1">Pay stubs</div>
     <div className="rounded-3xl bg-surface divide-y divide-[var(--line)]">{stubs.length ? stubs.map(s => <div key={s.from}><button className="w-full flex items-center gap-3 px-4 py-3 text-left min-h-[56px]" data-testid="pay-stub" aria-expanded={stub === s.from} onClick={() => setStub(stub === s.from ? null : s.from)}>
       <FileText className="size-5 text-muted" /><span className="flex-1"><span className="block font-semibold">Paid {fmtDate(s.paid)}</span><span className="block text-xs text-muted">{fmtDate(s.from)} – {fmtDate(s.to)} · {s.hours.toFixed(1)} h{s.ot + s.dt ? ` (${(s.ot + s.dt).toFixed(1)} OT)` : ''}</span></span>
-      <span className="text-right"><span className="block font-semibold num">{money(s.net)}</span><span className="block text-[11px] text-muted">take-home</span></span></button>{stub === s.from && <div className="px-4 pb-4 text-sm grid grid-cols-2 gap-y-1" data-testid="stub-detail"><span className="text-muted">Regular {s.reg.toFixed(1)} h</span><span className="text-right num">{money(s.reg * me.rate)}</span><span className="text-muted">Overtime {s.ot.toFixed(1)} h × {s.otMult}</span><span className="text-right num">{money(s.ot * me.rate * s.otMult)}</span>{s.dt > 0 && <><span className="text-muted">Double time {s.dt.toFixed(1)} h × {s.dtMult}</span><span className="text-right num">{money(s.dt * me.rate * s.dtMult)}</span></>}<span className="font-semibold">Gross wages</span><span className="text-right num font-semibold">{money(s.wages)}</span><span className="text-muted">Taxes & withholding (est.)</span><span className="text-right num">−{money(s.wages * 0.24)}</span><span className="text-muted">Per diem (not taxed)</span><span className="text-right num">+{money(s.pd)}</span><span className="font-semibold border-t hairline pt-1">Take-home</span><span className="text-right num font-semibold border-t hairline pt-1">{money(s.net)}</span></div>}</div>) : <div className="p-4 text-sm text-muted">No paid weeks yet — your first stub shows here after your first payday (Friday after your first full week).</div>}</div>
+      <span className="text-right"><span className="block font-semibold num">{money(s.net)}</span><span className="block text-[11px] text-muted">take-home</span></span></button>{stub === s.from && <div className="px-4 pb-4 text-sm grid grid-cols-2 gap-y-1" data-testid="stub-detail"><span className="text-muted">Regular {s.reg.toFixed(1)} h</span><span className="text-right num">{money(s.reg * me.rate)}</span>{s.ot > 0.001 && <><span className="text-muted">Overtime {s.ot.toFixed(1)} h × {s.otMult}</span><span className="text-right num">{money(s.otWeight * me.rate)}</span></>}{s.dt > 0.001 && <><span className="text-muted">Double time {s.dt.toFixed(1)} h × {s.dtMult}</span><span className="text-right num">{money(s.dtWeight * me.rate)}</span></>}<span className="font-semibold">Gross wages</span><span className="text-right num font-semibold">{money(s.wages)}</span><span className="text-muted">Taxes & withholding (est.)</span><span className="text-right num">−{money(s.wages * 0.24)}</span><span className="text-muted">Per diem (not taxed)</span><span className="text-right num">+{money(s.pd)}</span><span className="font-semibold border-t hairline pt-1">Take-home</span><span className="text-right num font-semibold border-t hairline pt-1">{money(s.net)}</span></div>}</div>) : <div className="p-4 text-sm text-muted">No paid weeks yet — your first stub shows here after your first payday (Friday after your first full week).</div>}</div>
     <button className="rounded-3xl bg-surface p-4 flex items-center gap-3 text-left min-h-[56px]" onClick={() => toast('W-2 for 2025', { description: 'Demo: opens the PDF from Paychex. Your real W-2 comes from payroll in January.' })} data-testid="pay-w2"><FileText className="size-5 text-muted" /><span className="flex-1 font-semibold">W-2 · 2025</span><span className="text-sm text-accent font-semibold">Open</span></button>
     <div className="text-xs text-muted px-1">Demo figures worked out from your approved time. Questions? Call payroll from More → Call the office.</div>
   </div>
