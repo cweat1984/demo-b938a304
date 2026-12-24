@@ -17,9 +17,20 @@ import { safeHref } from '../lib/safe'
 
 const NAVY = '#0f2d52', ORANGE = '#c4581c'
 let cache: ULocal[] | null = null
+let pending: Promise<ULocal[]> | null = null
+function loadLocals() {
+  if (cache) return Promise.resolve(cache)
+  if (!pending) pending = import('./locals.json').then(m => { cache = m.default as unknown as ULocal[]; return cache }).catch(err => { pending = null; throw err })
+  return pending
+}
 export function useLocals() {
   const [d, setD] = useState<ULocal[] | null>(cache)
-  useEffect(() => { if (!cache) import('./locals.json').then(m => { cache = m.default as unknown as ULocal[]; setD(cache) }) }, [])
+  useEffect(() => {
+    if (cache) { setD(cache); return }
+    let live = true
+    loadLocals().then(v => { if (live) setD(v) }).catch(() => { /* a reload can cancel the first fetch; the next mount retries */ })
+    return () => { live = false }
+  }, [])
   return d
 }
 

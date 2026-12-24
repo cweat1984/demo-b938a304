@@ -4,7 +4,8 @@ import { useCompany, storeLabel } from '../data/brand'
 import { Command } from 'cmdk'
 import { motion, AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
-import { Sparkles, ArrowRight, User, Truck, Briefcase, Package, Plus, Siren, CornerDownLeft, FileText, Wind } from 'lucide-react'
+import { Sparkles, ArrowRight, User, Truck, Briefcase, Package, Plus, Siren, CornerDownLeft, FileText, Wind, X } from 'lucide-react'
+import { useFocusTrap } from './ui'
 import { searchWindSitesLite } from '../data/windSitesLite'
 import { useStore } from '../data/store'
 import { roleDef, PAGES } from '../data/roles'
@@ -30,6 +31,7 @@ export default function CommandBar() {
   const answer = useMemo(() => ask(db, q, f), [db, q, f])
   const orgLabel = useOrgLabel()
   const close = () => { setUI({ cmdOpen: false }); setQ('') }
+  const trap = useFocusTrap(!!open)
   useEffect(() => { if (!open) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setUI({ cmdOpen: false }); setQ('') } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [open, setUI])
   const can = (p: string) => rd.pages.includes(p as never)
   const dests = useDestinations()
@@ -52,12 +54,13 @@ export default function CommandBar() {
       {open && (
         <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[8vh] px-4">
           <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />
-          <motion.div initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: 'spring', damping: 30, stiffness: 400 }} className="relative w-full max-w-2xl">
+          <motion.div ref={trap} role="dialog" aria-modal="true" aria-label={`Ask ${company.assistantName}`} initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: 'spring', damping: 30, stiffness: 400 }} className="relative w-full max-w-2xl">
             <Command label={`Ask ${company.assistantName}`} className="card p-0 overflow-hidden" shouldFilter={!answer} loop>
-              <div className="flex items-center gap-3 px-5 h-16 border-b hairline">
+              <div className="flex items-center gap-3 px-4 sm:px-5 h-16 border-b hairline">
                 <Sparkles className="size-5 text-accent shrink-0" />
-                <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Ask anything or jump to a crane, person, job, item…" className="flex-1 bg-transparent outline-none text-[17px] placeholder:text-faint" data-testid="ask-input" />
-                <kbd className="text-[11px] text-faint border hairline rounded px-1.5 py-0.5">esc</kbd>
+                <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Ask or search…" className="flex-1 min-w-0 bg-transparent outline-none focus-visible:!outline-none text-[17px] placeholder:text-muted" data-testid="ask-input" />
+                <kbd className="hidden sm:inline text-[11px] text-muted border hairline rounded px-1.5 py-0.5">esc</kbd>
+                <button type="button" onClick={close} aria-label="Close search" data-testid="ask-close" className="sm:hidden grid size-11 place-items-center rounded-xl text-muted hover:text-ink hover:bg-surface-2"><X className="size-5" /></button>
               </div>
               <Command.List className="max-h-[62vh] overflow-y-auto scroll-thin p-2">
                 {q && defineTerm(q) && <div className="mx-2 mb-2 rounded-xl border border-accent/30 bg-accent/5 px-3 py-2 text-sm" data-testid="cmd-define"><b className="text-accent">{defineTerm(q)!.term}</b> — {defineTerm(q)!.means}</div>}
@@ -98,11 +101,11 @@ export default function CommandBar() {
                 )}
                 {!answer && (
                   <>
-                    <Command.Empty className="py-8 text-center text-sm text-muted" data-testid="cmd-empty">No match for “{q}”.{q && <span className="block mt-3">Did you mean: {didYouMean(dests, q).map((d, i) => <button key={d.key} onClick={() => { close(); goDest(d) }} data-testid="cmd-dym" className="mx-1 rounded-full bg-surface-2 px-3 py-1.5 text-ink font-semibold">{d.label}</button>)}</span>}</Command.Empty>
+                    <Command.Empty className="py-8 text-center text-sm text-muted" data-testid="cmd-empty">No match for “{q}”.{q && <span className="block mt-3">Did you mean: {didYouMean(dests, q).map((d, i) => <button key={d.key} onClick={() => { close(); goDest(d) }} data-testid="cmd-dym" className="mx-1 my-1 min-h-[44px] rounded-full bg-surface-2 px-3 py-1.5 text-ink font-semibold">{d.label}</button>)}</span>}{q && <button type="button" onClick={() => setQ('')} className="mt-3 min-h-[44px] px-4 rounded-full bg-surface-2 text-ink font-semibold" data-testid="cmd-clear">Clear search</button>}</Command.Empty>
                     {!q && (
                       <Command.Group heading={<span className="label px-2">Try asking</span>}>
                         <div className="flex flex-wrap gap-2 px-2 py-2">
-                          {askSuggestions().map(s => <button key={s} onClick={() => setQ(s)} className="rounded-full bg-surface-2 hover:bg-surface-3 px-3 py-1.5 text-[13px]">{s}</button>)}
+                          {askSuggestions().map(s => <button key={s} onClick={() => setQ(s)} className="rounded-full bg-surface-2 hover:bg-surface-3 px-3 py-1.5 min-h-[44px] text-[13px]">{s}</button>)}
                         </div>
                       </Command.Group>
                     )}

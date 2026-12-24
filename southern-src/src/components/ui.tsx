@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
 import { pushOverlay, popOverlay } from '../lib/backstack'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'motion/react'
@@ -49,7 +49,7 @@ export function Button({ variant = 'secondary', size = 'md', className, children
 
 export function IconBtn({ children, className, label, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button aria-label={label} title={label} className={cn('grid size-10 place-items-center rounded-xl text-muted hover:text-ink hover:bg-surface-2 transition shrink-0', className)} {...rest}>
+    <button aria-label={label} title={label} className={cn('btn-icon grid size-10 max-[1100px]:size-11 place-items-center rounded-xl text-muted hover:text-ink hover:bg-surface-2 transition shrink-0', className)} {...rest}>
       {children}
     </button>
   )
@@ -223,6 +223,7 @@ export function Sheet({ open, onClose, children, title, sub, width = 560, action
   useBackClose(open, onClose)
   const trap = useFocusTrap(open)
   const mobile = useIsMobile()
+  const titleId = useId()
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -230,7 +231,7 @@ export function Sheet({ open, onClose, children, title, sub, width = 560, action
           <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             ref={trap}
-            role="dialog" aria-modal="true"
+            role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}
             className={cn('absolute bg-surface border-line flex flex-col shadow-2xl', mobile ? 'inset-x-0 bottom-0 max-h-[92vh] rounded-t-[28px] border-t' : 'right-0 top-0 bottom-0 border-l')}
             style={mobile ? undefined : { width: Math.min(width, window.innerWidth - 40) }}
             initial={mobile ? { y: '100%' } : { x: '100%' }} animate={mobile ? { y: 0 } : { x: 0 }} exit={mobile ? { y: '100%' } : { x: '100%' }}
@@ -238,9 +239,9 @@ export function Sheet({ open, onClose, children, title, sub, width = 560, action
           >
             {mobile && <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-surface-3" />}
             <div className="flex items-start gap-3 px-6 pt-5 pb-4">
-              {(mobile || onBack) && <button type="button" onClick={onBack ?? onClose} aria-label={onBack ? 'Back' : 'Close and go back'} data-testid="sheet-back" className="-ml-3 mt-0.5 shrink-0 size-10 grid place-items-center rounded-full hover:bg-surface-2 text-ink"><ChevronLeft className="size-6" /></button>}
+              {(mobile || onBack) && <button type="button" onClick={onBack ?? onClose} aria-label={onBack ? 'Back' : 'Close and go back'} data-testid="sheet-back" className="-ml-3 mt-0.5 shrink-0 size-11 grid place-items-center rounded-full hover:bg-surface-2 text-ink"><ChevronLeft className="size-6" /></button>}
               <div className="min-w-0 flex-1">
-                <div className="display text-2xl font-semibold leading-tight">{title}</div>
+                <div id={titleId} className="display text-2xl font-semibold leading-tight">{title}</div>
                 {sub && <div className="text-sm text-muted mt-1">{sub}</div>}
               </div>
               {actions}
@@ -258,7 +259,7 @@ export function Sheet({ open, onClose, children, title, sub, width = 560, action
 
 /** Keyboard users: move focus into an open dialog, keep Tab inside it, and give focus back on close. */
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-function useFocusTrap(open: boolean) {
+export function useFocusTrap(open: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -283,14 +284,15 @@ export function Modal({ open, onClose, children, title, sub, width = 520, z = 70
   useEsc(open, onClose)
   useBackClose(open, onClose)
   const trap = useFocusTrap(open)
+  const titleId = useId()
   return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 grid place-items-center p-4 max-md:pb-[calc(4.75rem+env(safe-area-inset-bottom))]" style={{ zIndex: z }}>{/* dive3 m15: on phones the dialog sits above the tab bar */}
           <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div ref={trap} role="dialog" aria-modal="true" className="relative card p-0 w-full max-h-[90vh] max-md:max-h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] flex flex-col" style={{ maxWidth: `min(${width}px, calc(100vw - 2rem))` }} initial={{ opacity: 0, scale: 0.96, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: 'spring', damping: 28, stiffness: 380 }}>
+          <motion.div ref={trap} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} className="relative card p-0 w-full max-h-[90vh] max-md:max-h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] flex flex-col" style={{ maxWidth: `min(${width}px, calc(100vw - 2rem))` }} initial={{ opacity: 0, scale: 0.96, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: 'spring', damping: 28, stiffness: 380 }}>
             <div className="flex items-start gap-3 px-6 pt-6 pb-2">
-              <div className="flex-1"><div className="display text-xl font-semibold">{title}</div>{sub && <div className="text-sm text-muted mt-1">{sub}</div>}</div>
+              <div className="flex-1"><div id={titleId} className="display text-xl font-semibold">{title}</div>{sub && <div className="text-sm text-muted mt-1">{sub}</div>}</div>
               <IconBtn label="Close" onClick={onClose}><X className="size-5" /></IconBtn>
             </div>
             <div className="overflow-y-auto scroll-thin px-6 pb-6 pt-2">{children}</div>
@@ -327,7 +329,7 @@ export function ConfirmHost() {
                 {o.hint && <div className={cn('text-xs mt-0.5', o.tone === 'primary' ? 'opacity-80' : 'text-muted')}>{o.hint}</div>}
               </button>
             ))}
-            <button onClick={() => done(null)} className="text-sm text-muted py-2 hover:text-ink">Cancel — change nothing</button>
+            <button onClick={() => done(null)} className="min-h-[44px] text-sm text-muted py-2 hover:text-ink">Cancel — change nothing</button>
           </div>
         </div>
       )}

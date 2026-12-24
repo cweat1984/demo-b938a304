@@ -120,7 +120,7 @@ export default function FieldApp() {
       <header className="px-5 pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))] pt-[max(env(safe-area-inset-top),14px)] pb-3 flex items-center gap-3 landscape-short:pt-2 landscape-short:pb-1.5">
         <button onClick={() => setSheet('myinfo')} aria-label="My Info" data-testid="field-avatar" className="rounded-full press min-h-[44px] min-w-[44px] grid place-items-center"><Avatar name={fullName(me)} size={40} /></button>
         <div className="flex-1 min-w-0"><div className="text-xs text-muted">{fmtLong(today())}</div><div className="font-semibold truncate">Hi, {me.first}</div></div>
-        {guest ? <GuestSwitchChip /> : <a href={`tel:${dispatch.phone.replace(/[^0-9+]/g, '')}`} className="inline-flex items-center gap-2 rounded-full bg-ok-solid text-white font-semibold h-11 px-4 shadow-lg shadow-ok/20 active:scale-95 transition" data-testid="call-dispatch"><Phone className="size-4" />Dispatch</a>}
+        {guest ? <GuestSwitchChip /> : <a href={`tel:${dispatch.phone.replace(/[^0-9+]/g, '')}`} className="inline-flex items-center gap-2 rounded-full bg-ok-solid text-white font-semibold min-h-[44px] h-11 px-4 shadow-lg shadow-ok/20 active:scale-95 transition" data-testid="call-dispatch"><Phone className="size-4" />Dispatch</a>}
       </header>
       {!online && <div className="mx-5 mb-2 rounded-2xl bg-warn/15 text-warn text-xs font-semibold px-3 py-2 flex items-center gap-2"><WifiOff className="size-4" />Offline — everything saves on this phone and syncs later.</div>}
       <main className="flex-1 overflow-y-auto scroll-thin px-5 pb-6">
@@ -135,9 +135,9 @@ export default function FieldApp() {
           </motion.div>
         </AnimatePresence>
       </main>
-      <nav className="border-t hairline bg-surface/90 backdrop-blur-xl grid grid-cols-5 pb-safe pt-1.5 px-[env(safe-area-inset-left)] landscape-short:pt-0">
+      <nav aria-label="Field" className="border-t hairline bg-surface/90 backdrop-blur-xl grid grid-cols-5 pb-safe pt-1.5 px-[env(safe-area-inset-left)] landscape-short:pt-0">
         {([['home', Home, 'Job'], ['schedule', CalendarDays, 'Schedule'], ['ticket', FileSignature, 'Ticket'], ['time', Clock, 'Time'], ['more', LayoutGrid, 'More']] as const).map(([k, I, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={cn('flex flex-col items-center gap-0.5 py-1.5 text-[12px] font-semibold transition', tab === k ? 'text-accent' : 'text-ink/75')} data-testid={`ftab-${k}`}><I className="size-6" />{l}</button>
+          <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined} className={cn('flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-[12px] font-semibold transition', tab === k ? 'text-accent' : 'text-ink/80')} data-testid={`ftab-${k}`}><I className="size-6" />{l}</button>
         ))}
       </nav>
       <ReconPrompt empId={me.id} Sheet={FSheet} />
@@ -197,14 +197,14 @@ function JobHero({ job, date, noCrew }: { job: T.Job; date: string; noCrew?: boo
         <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 active:scale-[0.99] transition">
           <span className="grid size-11 place-items-center rounded-xl bg-info/15 text-info"><MapPin className="size-5" /></span>
           <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{site.name}</span><span className="block text-xs text-muted">{site.city}, {site.state}{site.gate ? ` · ${site.gate}` : ''}</span></span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-info-solid text-white text-sm font-semibold px-3 h-9"><Navigation className="size-4" />Go</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-info-solid text-white text-sm font-semibold px-3 min-h-[44px] h-11"><Navigation className="size-4" />Go</span>
         </a>
         <WindJobCard job={job} field />
         {crane && (crane.status === 'Out of Service' || crane.status === 'Maintenance') && <div role="alert" data-testid="tagged-out" className="rounded-2xl bg-bad-solid text-white px-4 py-3 font-semibold">TAGGED OUT · Crane {crane.unit} is {crane.status === 'Out of Service' ? 'out of service' : 'in the shop'} — don’t run it. Dispatch is on it.</div>}
         {crane && <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-surface-2"><Construction className="size-5" /></span><div className="flex-1"><div className="font-semibold">Crane {crane.unit} · {crane.capacity}t {crane.make}</div>{hoursOf(job, crane.id) && <div className="text-xs font-semibold" data-testid="field-crane-hours">Here {fmtHours(hoursOf(job, crane.id))}</div>}{sharedOn(db, job, crane.id, date).map(x => <div key={x.job.id} data-testid="field-crane-shared" className={cn('text-xs font-semibold', x.clash ? 'text-warn' : 'text-info')}>{x.text}</div>)}{jobCranes(job).length > 1 && <div className="text-xs font-semibold" data-testid="field-more-cranes">+ {jobCranes(job).filter(c => c !== job.craneId).map(c => byId(db.equipment, c)?.unit).join(', ')}</div>}<div className="text-xs text-muted">{cfg ? `${cfg.name} · ${cfg.trailerIds.length} trailers` : crane.model}</div></div></div>}
         <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5">
           <div className="flex-1 min-w-0"><div className="text-xs text-muted">Site contact</div><div className="font-semibold truncate">{cust.contact}</div></div>
-          <CallButton phone={cust.phone} label="Call" size="md" className="rounded-full h-10 px-4 gap-1.5" />
+          <CallButton phone={cust.phone} label="Call" size="md" className="rounded-full min-h-[44px] h-11 px-4 gap-1.5" />
         </div>
         {job.notes && <div className="flex gap-2 text-sm text-muted"><StickyNote className="size-4 shrink-0 mt-0.5" />{job.notes}</div>}
         <SiteNeedChips compact requiredCerts={job.requiredCerts} extraEquipment={job.extraEquipment} />
@@ -279,7 +279,7 @@ function HomeTab({ open, go }: { open: (s: SheetKey) => void; go: (t: Tab) => vo
       <button onClick={() => open('sds')} data-testid="tile-sds" className="rounded-3xl bg-surface p-4 flex items-center gap-4 text-left press"><span className="size-12 rounded-2xl bg-warn/15 text-warn grid place-items-center"><FlaskConical className="size-6" /></span><span className="flex-1"><span className="block font-semibold text-lg">Safety Sheets</span><span className="block text-xs text-muted">Search or scan any chemical · works with no signal</span></span><ChevronRight className="size-5 text-faint" /></button>
       {current && <CrewCard crew={crewOn(db, current.id, todayAsg ? today() : upcoming.find(u => u.a)!.date).map(a => ({ a, e: byId(db.employees, a.employeeId)! }))} />}
       {next.length > 0 && <div>
-        <div className="flex items-center justify-between mb-2 px-1"><div className="font-semibold">Coming up</div><button onClick={() => go('schedule')} className="text-sm text-accent font-semibold">All</button></div>
+        <div className="flex items-center justify-between mb-2 px-1"><div className="font-semibold">Coming up</div><button onClick={() => go('schedule')} className="min-h-[44px] px-2 text-sm text-accent font-semibold">All</button></div>
         <div className="flex gap-3 overflow-x-auto scroll-thin -mx-5 px-5 pb-1">{next.map(u => { const j = byId(db.jobs, u.a!.jobId)!; return (
           <button key={u.date} onClick={() => open({ job: j.id, date: u.date })} className="shrink-0 w-44 rounded-3xl bg-surface p-4 text-left">
             <div className="text-xs text-muted font-semibold">{dow(u.date)} {fmtDate(u.date)}</div><div className="font-semibold mt-1 truncate">{customerOf(db, j).name}</div><div className="text-xs text-muted truncate">{siteOf(db, j).city} · #{j.jobNo}</div>

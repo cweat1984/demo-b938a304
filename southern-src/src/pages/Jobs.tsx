@@ -40,9 +40,9 @@ export default function Jobs() {
       {view === 'list' ? (
         list.length ? <div className="card p-0 overflow-hidden">
           {list.map(({ j, c }) => (
-            <button key={j.id} onClick={() => open({ type: 'job', id: j.id })} className="w-full flex items-center gap-4 px-5 py-4 border-b hairline last:border-0 hover:bg-surface-2 transition text-left">
-              <span className="w-16 text-sm font-bold num text-muted">#{j.jobNo}</span>
-              <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{customerOf(db, j).name}</span><span className="block text-xs text-muted truncate">{j.name} · {siteOf(db, j).city}, {siteOf(db, j).state}</span></span>
+            <button key={j.id} onClick={() => open({ type: 'job', id: j.id })} className="w-full flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 border-b hairline last:border-0 hover:bg-surface-2 transition text-left min-h-[56px]">
+              <span className="w-14 sm:w-16 text-sm font-bold num text-muted shrink-0">#{j.jobNo}</span>
+              <span className="flex-1 min-w-0"><span className="block font-semibold leading-snug line-clamp-2 sm:truncate">{customerOf(db, j).name}</span><span className="block text-xs text-muted truncate">{j.name} · {siteOf(db, j).city}, {siteOf(db, j).state}</span></span>
               <span className="hidden md:block w-24"><DivisionChip id={j.divisionId} /></span>
               <span className="hidden lg:block w-24 text-sm">{byId(db.equipment, j.craneId) ? `Crane ${byId(db.equipment, j.craneId)!.unit}` : j.type}</span>
               <span className="hidden xl:block w-20">{(() => { if (j.stage !== 'In Progress' && j.stage !== 'Scheduled') return null; const d = j.startDate > t ? j.startDate : t; const need = requiredPositions(j, d).length; const have = crewOn(db, j.id, d).filter(a => !absenceOn(db, a.employeeId, d)).length; return <span className={cn('text-xs font-semibold num', have >= need ? 'text-ok' : 'text-warn')} title="Crew filled">{have}/{need} crew</span> })()}</span>
@@ -51,7 +51,7 @@ export default function Jobs() {
               <span className="hidden sm:block w-36 text-right">{c.health === 'pending' ? <span className="text-sm num font-semibold">{money(j.quote.revenue, true)}</span> : <HealthPill health={c.health} />}</span>
             </button>
           ))}
-        </div> : <Empty title="No jobs match" body="Try another stage or search." />
+        </div> : <Empty title="No jobs match" body="Try another stage or search." action={(q || stage !== 'active') ? <Button onClick={() => { setQ(''); setStage('active') }}>Clear filter</Button> : undefined} />
       ) : (
         <div className="flex gap-3 overflow-x-auto scroll-thin pb-4">
           {STAGES.map(s => { const col = jobs.filter(x => x.j.stage === s && match(x.j)); return (

@@ -270,10 +270,10 @@ export default function Shell() {
         </main>
 
         {/* mobile tab bar */}
-        <nav className="lg:hidden landscape-short:hidden fixed bottom-0 inset-x-0 z-40 border-t hairline bg-surface/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] px-[env(safe-area-inset-left)]">
+        <nav aria-label="Main" className="lg:hidden landscape-short:hidden fixed bottom-0 inset-x-0 z-40 border-t hairline bg-surface/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] px-[env(safe-area-inset-left)]">
           <div className="grid" style={{ gridTemplateColumns: `repeat(${mobileTabs.length + 1}, minmax(0, 1fr))` }} data-testid="tabbar">
             {mobileTabs.map(p => { const Icon = ICONS[p.icon]; return (
-              <button key={p.key} data-tab={p.key} onClick={() => go(p.key)} className={cn('flex flex-col items-center gap-1 py-2.5 min-h-[52px] text-[10px] font-semibold', p.key === page ? 'text-accent' : 'text-muted')}><Icon className="size-5" />{p.short ?? p.label.split(' ')[0]}</button>
+              <button key={p.key} data-tab={p.key} onClick={() => go(p.key)} aria-current={p.key === page ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 py-2.5 min-h-[52px] text-[10px] font-semibold', p.key === page ? 'text-accent' : 'text-muted')}><Icon className="size-5" />{p.short ?? p.label.split(' ')[0]}</button>
             ) })}
             <button onClick={() => setMore(true)} data-testid="more-btn" className="flex flex-col items-center gap-1 py-2.5 min-h-[52px] text-[10px] font-semibold text-muted"><Menu className="size-5" />More</button>
           </div>

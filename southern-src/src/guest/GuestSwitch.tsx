@@ -47,7 +47,7 @@ export function GuestHint() {
   return <div className="fixed z-[95] max-w-[300px] w-[calc(100vw-24px)]" style={{ left: at.left, top: at.top }} data-testid="guest-hint" role="status">
     <div className="absolute -top-1.5 size-3 rotate-45 bg-accent" style={{ left: at.arrow }} />
     <div className="relative rounded-2xl bg-accent text-accent-ink p-3.5 shadow-xl">
-      <button aria-label="Close tip" onClick={done} className="absolute top-1 right-1 size-9 grid place-items-center"><X className="size-4" /></button>
+      <button aria-label="Close tip" onClick={done} className="absolute top-0.5 right-0.5 size-11 grid place-items-center"><X className="size-4" /></button>
       <div className="font-semibold pr-6">See the whole app</div>
       <div className="text-sm mt-1 opacity-90">Tap <b>Switch role</b> to look around as a dispatcher, a field hand, a supervisor and more.</div>
       <div className="mt-2.5 flex gap-2"><button data-testid="guest-hint-try" onClick={() => { done(); openGuestSwitch() }} className="h-[44px] px-4 rounded-xl bg-black/20 font-semibold">Show me</button><button data-testid="guest-hint-ok" onClick={done} className="h-[44px] px-3 rounded-xl font-semibold opacity-90">Got it</button></div>
