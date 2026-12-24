@@ -33,8 +33,8 @@ export function CertTimeBanner({ onCerts }: { onCerts: () => void }) {
       <div className="flex-1 min-w-0 text-sm font-semibold leading-snug line-clamp-2" title={warnings.map(w => w.line).join(' · ')}>{banner}</div>
       <button type="button" className="shrink-0 text-sm font-semibold text-accent min-h-[44px] px-2" data-testid="cert-warn-view" onClick={onCerts}>View certs</button>
       <label className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold">
-        <input type="checkbox" className="h-[44px] w-[44px] shrink-0" checked={acked} onChange={e => acknowledge(e.target.checked)} data-testid="cert-warn-ack" />
-        <span className="hidden min-[380px]:inline">Ack</span>
+        <input type="checkbox" className="h-[44px] w-[44px] shrink-0 accent-[var(--accent)]" checked={acked} onChange={e => acknowledge(e.target.checked)} data-testid="cert-warn-ack" aria-label="Got it — I saw this certification warning" />
+        <span className="hidden min-[380px]:inline">Got it</span>
       </label>
     </div>
   )

@@ -178,6 +178,8 @@ test('a 15 hour day is not filed as ordinary submitted time', async ({ page }) =
   await boot(page, 'field')
   await page.getByTestId('ftab-time').click()
   await page.getByRole('button', { name: '+ Add time' }).click()
+  const ack = page.getByRole('dialog').getByTestId('cert-warn-ack')
+  if (await ack.count()) await ack.check()
   await page.locator('input[type=time]').nth(0).fill('05:00')
   await page.locator('input[type=time]').nth(1).fill('20:30')
   await page.getByTestId('manual-meal').fill('30')

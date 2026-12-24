@@ -64,7 +64,7 @@ export default function People() {
             <span className="hidden lg:block w-32">{bad ? <Badge tone="bad">{bad} cert issue{bad > 1 ? 's' : ''}</Badge> : <Badge tone="ok">Certs OK</Badge>}</span>
             <CallButton phone={e.phone} label="Call" size="sm" />
             {hr && <button className="btn-icon" aria-label="Edit" onClick={() => setEdit(e)}><Pencil className="size-4" /></button>}
-          </div>) })}{!people.length && <Empty title="Nobody matches" />}</div>
+          </div>) })}{!people.length && <Empty title="Nobody matches" body="Try another name, craft, or branch." action={(q || craft !== 'All' || vets) ? <Button onClick={() => { setQ(''); setCraft('All'); setVets(false) }}>Clear filter</Button> : undefined} />}</div>
       </>}
       {tab === 'onboarding' && <Onboarding embedded />}
       {tab === 'pto' && <div className="card p-0 overflow-hidden">{[...pending, ...db.pto.filter(p => p.status !== 'Pending' && onBranch(p.employeeId)).slice(0, 20)].map(p => { const e = byId(db.employees, p.employeeId)!; const clash = db.assignments.filter(a => a.employeeId === e.id && a.date >= p.from && a.date <= p.to).length; return (

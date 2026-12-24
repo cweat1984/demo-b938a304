@@ -55,27 +55,27 @@ function LoginInner() {
     <div className="dark min-h-full bg-[#07090c] text-white relative overflow-hidden">
       <div className="absolute inset-0 opacity-[.35] grid-bg [mask-image:radial-gradient(ellipse_at_30%_40%,black,transparent_70%)]" />
       <div className="absolute inset-0 pointer-events-none">
-        {!renamed && <img src={`${import.meta.env.BASE_URL}hero-wind.jpg`} alt="" className="h-full w-full object-cover object-[50%_42%] opacity-[.7] grayscale-[.35]" data-testid="login-hero" />}
+        {!renamed && <img src={`${import.meta.env.BASE_URL}hero-wind.jpg`} alt="" aria-hidden="true" className="h-full w-full object-cover object-[50%_42%] opacity-[.7] grayscale-[.35]" data-testid="login-hero" />}
         <div className="absolute inset-0 bg-gradient-to-r from-[#07090c]/95 via-[#07090c]/75 to-[#07090c]/35" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#07090c] via-transparent to-[#07090c]/30" />
       </div>
       <div className="absolute top-0 inset-x-0 h-1.5 chevrons opacity-80" />
       <div className="absolute -top-40 -left-40 size-[620px] rounded-full opacity-[.10] blur-[120px]" style={{ background: hot }} />
-      <div className="relative mx-auto max-w-7xl px-6 py-10 lg:py-16 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center min-h-full">
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-6 py-6 lg:py-16 grid lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-start lg:items-center min-h-full">
         <div>
-          <div className="flex items-center gap-3 mb-12"><Logo size={44} /><div><div className="display font-semibold text-lg leading-none">{appNm}</div><div className="text-xs text-white/50 mt-1 flex items-center gap-1.5">{company.name} <FlagMark width={16} /></div></div></div>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="display text-5xl md:text-7xl font-semibold leading-[.95] tracking-tight">
+          <div className="flex items-center gap-3 mb-6 lg:mb-12"><Logo size={44} /><div><div className="display font-semibold text-lg leading-none">{appNm}</div><div className="text-xs text-white/70 mt-1 flex items-center gap-1.5">{company.name} <FlagMark width={16} /></div></div></div>
+          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="display text-4xl sm:text-5xl md:text-7xl font-semibold leading-[.95] tracking-tight">
             One program.<br /><span style={{ color: hot }} data-testid="login-hot">The whole company.</span>
           </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-6 text-lg text-white/60 max-w-lg leading-relaxed">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-4 lg:mt-6 text-base lg:text-lg text-white/75 max-w-lg leading-relaxed">
             Dispatch, cranes, trucks, crews, safety, shop, time, job costing, billing — {w(db.divisions.length)} {db.divisions.length === 1 ? 'division' : 'divisions'} and {w(db.branches.length)} {db.branches.length === 1 ? 'branch' : 'branches'}, live in one place.
           </motion.p>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-10 flex flex-wrap gap-8">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-6 lg:mt-10 grid grid-cols-2 sm:flex sm:flex-wrap gap-4 sm:gap-8">
             {[[active, 'jobs running today'], [cranes, 'cranes tracked'], [db.employees.length, 'people'], [db.divisions.length, 'divisions']].map(([n, l]) => (
-              <div key={l as string}><div className="display text-4xl font-semibold num">{n}</div><div className="text-xs text-white/50 mt-1">{l}</div></div>
+              <div key={l as string}><div className="display text-3xl sm:text-4xl font-semibold num">{n}</div><div className="text-xs text-white/70 mt-1">{l}</div></div>
             ))}
           </motion.div>
-          <div className="mt-10 flex flex-wrap items-center gap-4 text-xs text-white/40">
+          <div className="mt-6 lg:mt-10 flex flex-wrap items-center gap-4 text-xs text-white/65">
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4" /> Role-based access · MFA-ready · full audit log</span>
             <span className="inline-flex items-center gap-1.5"><WifiOff className="size-4" /> Works offline in the field</span>
             <span className="inline-flex items-center gap-1.5"><FlagMark width={16} /> Proudly American · honoring those who served</span>
@@ -101,7 +101,7 @@ function LoginInner() {
                   <span className={`grid size-10 place-items-center rounded-xl shrink-0 ${r.key === 'owner' ? 'text-white' : 'bg-white/10 text-white/80'}`} style={r.key === 'owner' ? { background: hot } : undefined}><Icon className="size-5" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 font-semibold text-[15px]">{r.label}<ArrowRight className="size-4 opacity-0 -translate-x-1 group-hover:opacity-60 group-hover:translate-x-0 transition" /></span>
-                    <span className="block text-xs text-white/45 mt-0.5 leading-snug">{r.who} — {r.blurb}</span>
+                    <span className="block text-xs text-white/70 mt-0.5 leading-snug">{r.who} — {r.blurb}</span>
                   </span>
                 </motion.button>
               )
@@ -111,8 +111,8 @@ function LoginInner() {
             {emps.filter(e => e.craft === 'Supervisor' && ['emp-2001', 'emp-2002', 'emp-2003'].includes(e.id)).map(e => <button key={e.id} data-sup={e.id} onClick={() => signIn('field', 'Demo role', e.id)} className="rounded-full px-3 h-9 text-sm font-semibold bg-white/10 hover:bg-white/20">{e.first} {e.last} · Supervisor</button>)}
           </div></div>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <a href="?portal=1" data-testid="portal-link" data-role-preview="customer" className="rounded-2xl border border-white/10 bg-white/[.03] hover:bg-white/[.07] p-4 transition"><span className="block font-semibold text-[15px]">Customer (wind O&amp;M)</span><span className="block text-xs text-white/45 mt-0.5">Rick Dawson, Plains Wind — magic-link portal preview.</span></a>
-            <a href="?welcome=nh-2" data-testid="newhire-link" className="rounded-2xl border border-white/10 bg-white/[.03] hover:bg-white/[.07] p-4 transition"><span className="block font-semibold text-[15px]">New hire — first open</span><span className="block text-xs text-white/45 mt-0.5">Kayla Brooks — welcome, paperwork, badge, gear.</span></a>
+            <a href="?portal=1" data-testid="portal-link" data-role-preview="customer" className="rounded-2xl border border-white/10 bg-white/[.03] hover:bg-white/[.07] p-4 transition"><span className="block font-semibold text-[15px]">Customer (wind O&amp;M)</span><span className="block text-xs text-white/70 mt-0.5">Rick Dawson, Plains Wind — magic-link portal preview.</span></a>
+            <a href="?welcome=nh-2" data-testid="newhire-link" className="rounded-2xl border border-white/10 bg-white/[.03] hover:bg-white/[.07] p-4 transition"><span className="block font-semibold text-[15px]">New hire — first open</span><span className="block text-xs text-white/70 mt-0.5">Kayla Brooks — welcome, paperwork, badge, gear.</span></a>
           </div>
           <a href="?sync=1" data-testid="sync-link" className="mt-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-r from-[#ef3b3b]/20 to-transparent hover:from-[#ef3b3b]/30 p-4 transition">
             <span className="grid size-10 place-items-center rounded-xl bg-white/10 text-white"><MonitorSmartphone className="size-5" /></span>

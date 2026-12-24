@@ -91,7 +91,7 @@ export default function Inventory() {
           <Button size="sm" variant="ghost" icon={<Upload className="size-4" />} onClick={() => fileRef.current?.click()}>Import</Button>
           <Button size="sm" variant="ghost" icon={<Download className="size-4" />} onClick={() => downloadCsv('inventory.csv', [['sku', 'name', 'category', 'onHand', 'min', 'unit', 'bin', 'manufacturer', 'cost', 'branch', 'value'], ...okc.map(i => [i.sku, i.name, i.category, i.onHand, i.min, i.unit, i.bin, i.manufacturer, i.cost, db.branches.find(b => b.id === (i.branchId ?? 'br-okc'))?.code ?? '', Math.round(i.onHand * i.cost * 100) / 100])])}>Export</Button>
         </div>
-        <div className="card p-0 overflow-hidden">{items.map(i => <StockRow key={i.id} i={i} onOut={() => setFlow({ kind: 'out', itemId: i.id })} />)}{!items.length && <div className="p-6 text-sm text-muted">No items.</div>}</div>
+        <div className="card p-0 overflow-hidden">{items.map(i => <StockRow key={i.id} i={i} onOut={() => setFlow({ kind: 'out', itemId: i.id })} />)}{!items.length && <div className="p-6 text-sm text-muted flex flex-col items-center gap-3 text-center"><span>{q || cat !== 'all' ? 'No items match.' : 'No items.'}</span>{(q || cat !== 'all') && <Button onClick={() => { setQ(''); setCat('all') }}>Clear filter</Button>}</div>}</div>
       </>}
       {tab === 'out' && <WhoHasWhat onIn={id => setFlow({ kind: 'in', checkoutId: id })} />}
       {tab === 'ledger' && <Ledger />}

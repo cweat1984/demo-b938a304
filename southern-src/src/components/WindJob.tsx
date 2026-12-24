@@ -12,6 +12,11 @@ import { countyOfJobTurbine, localOf, useTurbineCounty } from '../union/turbine'
 
 /** Turbines + O&M check-in for a wind job. Used in the job drawer and the field app's Current Job. */
 export default function WindJobCard({ job, field }: { job: T.Job; field?: boolean }) {
+  if (!job.windFarmId) return null
+  return <WindJobBody job={job} field={field} />
+}
+
+function WindJobBody({ job, field }: { job: T.Job; field?: boolean }) {
   const ws = useStore(s => (job.windFarmId ? s.db.windSites?.[job.windFarmId] : undefined))
   const setUI = useStore(s => s.setUI), go = useStore(s => s.go)
   const w = useWind()
@@ -26,7 +31,6 @@ export default function WindJobCard({ job, field }: { job: T.Job; field?: boolea
   const locals = useLocals(); useTurbineCounty(s => s.ov)
   const site = useStore(s => s.db.sites.find(x => x.id === job.siteId))
   const tu = (t: T.JobTurbine) => { const c = countyOfJobTurbine(t, site?.state ?? ''); const l = localOf(locals, c); return c ? `${c.county} Co. · ${l ? `Local ${l.local}` : 'no local'}${c.src === 'Admin override' ? ' (override)' : ''}` : '' }
-  if (!job.windFarmId) return null
   const row = field ? 'min-h-14 rounded-2xl bg-surface-2 px-4' : 'min-h-11 rounded-xl bg-surface-2 px-3'
   const go_ = field ? 'h-11 px-4 rounded-full text-sm' : 'h-8 px-3 rounded-lg text-xs'
   return (

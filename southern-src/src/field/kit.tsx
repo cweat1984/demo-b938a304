@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { X, ChevronLeft } from 'lucide-react'
 import { pushOverlay, popOverlay } from '../lib/backstack'
 import { cn } from '../lib/util'
+import { useFocusTrap } from '../components/ui'
 
 /** Bottom sheet that lives INSIDE the phone screen (works in the desktop phone-frame preview and full-screen on phones). */
 export function FSheet({ open, onClose, title, children, tall, taps }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; tall?: boolean; taps?: boolean }) {
   // field fixes (N-M8): typed into a form? confirm before Back / X / swipe-back throws it away
   const dirty = useRef(false), body = useRef<HTMLDivElement>(null), [gen, setGen] = useState(0)
+  const trap = useFocusTrap(open)
+  const titleId = useId()
   const tapped = useRef(false) // dive2 field M1: tap-only forms (DVIR, injury type, breakdown, NPT, rigging) count as entered too
   useEffect(() => { if (open) { dirty.current = false; tapped.current = false } }, [open])
   const guarded = (fromBack?: unknown) => {
@@ -23,13 +26,13 @@ export function FSheet({ open, onClose, title, children, tall, taps }: { open: b
       {open && (
         <div className="absolute inset-0 z-40 flex items-end">
           <motion.div className="absolute inset-0 bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => guarded()} />
-          <motion.div role="dialog" aria-modal="true" className={cn('relative w-full bg-bg rounded-t-[28px] border-t hairline flex flex-col', tall ? 'h-[94%]' : 'max-h-[90%]')}
+          <motion.div ref={trap} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} className={cn('relative w-full bg-bg rounded-t-[28px] border-t hairline flex flex-col', tall ? 'h-[94%]' : 'max-h-[90%]')}
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 32, stiffness: 340 }}>
             <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-surface-3" />
             <div className="flex items-center gap-2 px-5 pt-3 pb-2">
               <button onClick={() => guarded()} className="-ml-2 size-11 grid place-items-center rounded-full active:bg-surface-2" aria-label="Back" data-testid="fsheet-back"><ChevronLeft className="size-6" /></button>
-              <div className="flex-1 display text-xl font-semibold">{title}</div>
-              <button onClick={() => guarded()} className="btn-icon" aria-label="Close"><X className="size-5" /></button>
+              <div id={titleId} className="flex-1 display text-xl font-semibold">{title}</div>
+              <button onClick={() => guarded()} className="btn-icon size-11" aria-label="Close"><X className="size-5" /></button>
             </div>
             <div ref={body} onInputCapture={() => { dirty.current = true }} onClickCapture={e => { const b = (e.target as HTMLElement).closest('button, [role=radio], [role=checkbox], label'); if (taps && b && !b.closest('[data-nodirty]') && !/^(tel:|http)/.test((b as HTMLAnchorElement).getAttribute?.('href') ?? '')) tapped.current = true }} className="overflow-y-auto scroll-thin px-5 pb-safe flex-1">{children}</div>
           </motion.div>
@@ -68,7 +71,7 @@ export function SignaturePad({ onChange, height = 180 }: { onChange: (dataUrl: s
       <canvas ref={ref} style={{ height }} className="w-full touch-none block" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} data-testid="sig-pad" />
       {empty && <div className="pointer-events-none absolute inset-0 grid place-items-center text-slate-400 text-sm font-medium">Customer signs here</div>}
       <div className="pointer-events-none absolute left-5 right-5 bottom-8 border-b border-slate-300" />
-      {!empty && <button onClick={clear} className="absolute top-2 right-2 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-1">Clear</button>}
+      {!empty && <button type="button" onClick={clear} className="absolute top-2 right-2 min-h-[44px] rounded-full bg-slate-100 text-slate-600 text-xs font-semibold px-3">Clear</button>}
     </div>
   )
 }
