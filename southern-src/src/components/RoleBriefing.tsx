@@ -46,7 +46,7 @@ export default function RoleBriefing({ role, onItem, compact }: { role: T.RoleKe
     if ('ref' in to) open(to.ref)
     else if ('page' in to) { if (to.hash) { sessionStorage.setItem('page-sub:' + to.page, to.hash); window.dispatchEvent(new CustomEvent('page-sub', { detail: to })) } useStore.getState().go(to.page) }
     else if ('sds' in to) setSds(to.sds)
-    else if ('href' in to) { if (to.href.startsWith('tel:')) location.href = to.href; else window.open(to.href, '_blank', 'noopener') }
+    else if ('href' in to) { if (to.href.startsWith('tel:')) location.href = to.href; else window.open(to.href, '_blank', 'noopener,noreferrer') }
     else if ('fieldJob' in to) open({ type: 'job', id: to.fieldJob })
   }
   const count = brief.sections.reduce((s, x) => s + x.items.length, 0)

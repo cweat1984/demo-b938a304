@@ -96,7 +96,7 @@ export default function Command() {
           <div className="mt-2 text-muted text-base md:text-lg" data-testid="command-summary">{(showMoney ? summary : summary.slice(0, 2)).map((x, i) => <span key={i}>{i ? ' · ' : ''}<button type="button" data-testid={`summary-${i}`} onClick={() => i === 0 ? open(drillRef('jobs:today')) : i === 1 ? useStore.getState().go('dispatch') : open(drillRef('jobs:behind'))} className={cn('text-left underline decoration-dotted decoration-1 underline-offset-4 decoration-current/30 hover:decoration-current', i === 1 && crewConflicts ? 'text-bad font-semibold' : i === 2 && behind.length ? 'text-warn font-semibold' : '')}>{x}</button></span>)}</div>
         </div>
         {session.role === 'owner' && <span className="inline-flex items-center gap-1"><Button variant="secondary" icon={<Play className="size-4" />} onClick={playBriefing} data-testid="briefing">{dayPart() === 'morning' ? 'Morning' : 'Daily'} briefing</Button><BriefVoiceButton speech={speech} /></span>}
-        {!guestContext() && <a href={`${location.pathname}?sync=1`} target="_blank" rel="noreferrer" className="hidden md:inline-flex items-center gap-2 h-10 px-4 rounded-full border hairline text-sm font-semibold hover:bg-surface-2" data-testid="demo-mode"><MonitorSmartphone className="size-4" />Phone + office demo</a>}
+        {!guestContext() && <a href={`${location.pathname}?sync=1`} target="_blank" rel="noopener noreferrer" className="hidden md:inline-flex items-center gap-2 h-10 px-4 rounded-full border hairline text-sm font-semibold hover:bg-surface-2" data-testid="demo-mode"><MonitorSmartphone className="size-4" />Phone + office demo</a>}
       </div>
       {session.role === 'guest' && <GuestRolesCard />}
 

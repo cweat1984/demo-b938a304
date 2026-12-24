@@ -28,7 +28,7 @@ export default function MoreSheet({ open, onClose, defaultTabs }: { open: boolea
   const session = useStore(s => s.session)!; const page = useStore(s => s.ui.page); const signOut = useStore(s => s.signOut)
   const rd = roleDef(session.role); const u = userKey(session)
   const hubs = useHubs(); const dests = useDestinations()
-  const np = useNavPrefs(); const pins = np.pins[u] ?? []; const recent = (np.recent[u] ?? []).filter(k => k !== page); const tabs = np.tabs[u] ?? defaultTabs
+  const np = useNavPrefs(); const pins = Array.isArray(np.pins[u]) ? np.pins[u] : []; const recent = (Array.isArray(np.recent[u]) ? np.recent[u] : []).filter(k => k !== page); const tabs = Array.isArray(np.tabs[u]) ? np.tabs[u] : defaultTabs
   const [q, setQ] = useState(''); const [edit, setEdit] = useState(false)
   const close = () => { setQ(''); setEdit(false); onClose() }
   const pick = (d: Dest) => { close(); goDest(d) }

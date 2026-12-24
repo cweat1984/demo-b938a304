@@ -15,6 +15,7 @@ import { distMiles } from '../data/seed'
 import { navUrl } from '../field/kit'
 import { cn, num, fmtDate } from '../lib/util'
 import { WindSitesLookup } from '../components/WindSitesLookup'
+import { safeHref } from '../lib/safe'
 
 const PIN_KINDS: T.SitePinKind[] = ['O&M', 'Gate', 'Laydown', 'Substation', 'Other']
 
@@ -103,7 +104,7 @@ function Directory() {
 
 function Attribution() {
   const w = useWind()!
-  return <div className="mt-6 text-xs text-muted flex items-start gap-2" data-testid="uswtdb-attribution"><Info className="size-4 shrink-0" /><span>Data: {w.meta.source}, v{w.meta.version} ({fmtDate(w.meta.date, { month: 'long', day: 'numeric', year: 'numeric' })}), {w.meta.license.toLowerCase()} · <a className="underline" href={w.meta.doi} target="_blank" rel="noreferrer">doi.org/10.5066/F7TX3DN0</a>. Onshore projects only. Notes, contacts, site pins and turbine numbers are our own and stay in Southern Command.</span></div>
+  return <div className="mt-6 text-xs text-muted flex items-start gap-2" data-testid="uswtdb-attribution"><Info className="size-4 shrink-0" /><span>Data: {w.meta.source}, v{w.meta.version} ({fmtDate(w.meta.date, { month: 'long', day: 'numeric', year: 'numeric' })}), {w.meta.license.toLowerCase()} · <a className="underline" href={safeHref(w.meta.doi)} target="_blank" rel="noopener noreferrer">doi.org/10.5066/F7TX3DN0</a>. Onshore projects only. Notes, contacts, site pins and turbine numbers are our own and stay in Southern Command.</span></div>
 }
 
 function FarmDetail({ farm }: { farm: WFarm }) {
@@ -143,8 +144,8 @@ function FarmDetail({ farm }: { farm: WFarm }) {
           <div className="text-muted mt-1">{farm.county} County, {farm.st} · {farm.lat.toFixed(4)}, {farm.lng.toFixed(4)}{farm.eia && <> · EIA plant {farm.eia}</>}</div>
           {fu && <div className="mt-2 flex flex-wrap gap-1.5 items-center" data-testid="farm-union">{fu.counties > 1 && <span data-testid="farm-spans"><Badge tone="warn">Spans {fu.counties} counties · {fu.locals} local{fu.locals > 1 ? 's' : ''}</Badge></span>}{fu.groups.map(g => <Badge key={g.key} tone={g.local ? 'info' : 'neutral'}>{g.county} Co. → {g.local ? `Local ${g.local}` : 'no local'} · {g.n}</Badge>)}</div>}
         </div>
-        <a className="inline-flex items-center justify-center gap-2 font-semibold transition-all bg-surface-2 text-ink hover:bg-surface-3 h-11 px-5 rounded-full text-sm" href={navUrl(farm.lat, farm.lng)} target="_blank" rel="noreferrer"><Navigation className="size-4" />Navigate to site</a>
-        {om && <a className="inline-flex items-center justify-center gap-2 font-semibold transition-all bg-surface-2 text-ink hover:bg-surface-3 h-11 px-5 rounded-full text-sm" href={navUrl(om.lat, om.lng)} target="_blank" rel="noreferrer" data-testid="om-nav"><Building2 className="size-4" />Check in at O&M</a>}
+        <a className="inline-flex items-center justify-center gap-2 font-semibold transition-all bg-surface-2 text-ink hover:bg-surface-3 h-11 px-5 rounded-full text-sm" href={navUrl(farm.lat, farm.lng)} target="_blank" rel="noopener noreferrer"><Navigation className="size-4" />Navigate to site</a>
+        {om && <a className="inline-flex items-center justify-center gap-2 font-semibold transition-all bg-surface-2 text-ink hover:bg-surface-3 h-11 px-5 rounded-full text-sm" href={navUrl(om.lat, om.lng)} target="_blank" rel="noopener noreferrer" data-testid="om-nav"><Building2 className="size-4" />Check in at O&M</a>}
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={newJob} data-testid="farm-new-job">New job{sel.size ? ` · ${sel.size} turbine${sel.size > 1 ? 's' : ''}` : ''}</Button>
       </div>
 
@@ -168,7 +169,7 @@ function FarmDetail({ farm }: { farm: WFarm }) {
         {chosen.length > 0 && <div className="px-4 py-3 border-t hairline flex flex-wrap items-center gap-2" data-testid="turbine-selection">
           {chosen.map(({ t, i }) => <span key={t[0]} className="inline-flex items-center gap-1 rounded-full bg-surface-2 pl-3 pr-1 h-9 text-sm font-semibold"><MapPin className="size-3.5 text-accent" />{labelOf(t, i)}<span className="text-[11px] text-muted font-normal ml-1">USWTDB {t[0]}{fu ? ` · ${fu.info(t)}` : ''}</span>
             <button className="btn-icon !size-7" aria-label="Rename" onClick={() => { const v = window.prompt('Site turbine number (as painted on the tower)', labelOf(t, i)); if (v) actions.labelTurbine(farm.id, t[0], v.trim()) }}><Pencil className="size-3.5" /></button>
-            <a className="btn-icon !size-7" aria-label="Navigate" href={navUrl(t[3], t[2])} target="_blank" rel="noreferrer"><Navigation className="size-3.5" /></a></span>)}
+            <a className="btn-icon !size-7" aria-label="Navigate" href={navUrl(t[3], t[2])} target="_blank" rel="noopener noreferrer"><Navigation className="size-3.5" /></a></span>)}
           <span className="ml-auto flex items-center gap-2">
             <select className="input !h-9 !w-64 text-sm" value={attachTo} onChange={e => setAttach(e.target.value)} aria-label="Attach to job"><option value="">Attach to job…</option>{[...jobs.filter(j => !['Paid', 'Invoiced', 'Complete'].includes(j.stage)), ...openJobs.filter(j => j.windFarmId !== farm.id)].map(j => <option key={j.id} value={j.id}>#{j.jobNo} · {j.name.slice(0, 34)}</option>)}</select>
             <Button size="sm" variant="primary" disabled={!attachTo} data-testid="attach-turbines" onClick={() => { const j = db.jobs.find(x => x.id === attachTo)!; const merged = [...(j.windFarmId === farm.id ? j.turbines ?? [] : []).filter(x => !sel.has(x.caseId)), ...asJobTurbines()]; actions.setJobTurbines(j.id, farm.id, merged); if (j.windFarmId !== farm.id) actions.updateJob(j.id, { siteId: actions.ensureWindSite(farm) }, 'Moved job to wind farm'); toast.success(`Attached to Job #${j.jobNo}`, { description: merged.map(x => x.label).join(', ') }); setSel(new Set()) }}>Attach</Button>
@@ -206,7 +207,7 @@ function FarmDetail({ farm }: { farm: WFarm }) {
         <div className="flex flex-col gap-5">
           <Card>
             <div className="font-semibold mb-3">Site pins</div>
-            {pins.length ? pins.map(p => <div key={p.id} className="flex items-center gap-3 py-2 border-b hairline last:border-0"><span className="size-3 rounded-full" style={{ background: PIN_COLORS[p.kind] }} /><button className="flex-1 text-left" onClick={() => setFocus([p.lat, p.lng])}><div className="font-medium">{p.label}{p.demo && <span className="ml-2"><Badge>demo</Badge></span>}</div><div className="text-xs text-muted num">{p.kind} · {p.lat.toFixed(5)}, {p.lng.toFixed(5)}{p.by ? ` · ${p.by}` : ''}</div></button><a className="btn-icon" href={navUrl(p.lat, p.lng)} target="_blank" rel="noreferrer" aria-label="Navigate"><Navigation className="size-4" /></a><button className="btn-icon" aria-label="Remove" onClick={() => actions.removeSitePin(farm.id, p.id)}><Trash2 className="size-4" /></button></div>)
+            {pins.length ? pins.map(p => <div key={p.id} className="flex items-center gap-3 py-2 border-b hairline last:border-0"><span className="size-3 rounded-full" style={{ background: PIN_COLORS[p.kind] }} /><button className="flex-1 text-left" onClick={() => setFocus([p.lat, p.lng])}><div className="font-medium">{p.label}{p.demo && <span className="ml-2"><Badge>demo</Badge></span>}</div><div className="text-xs text-muted num">{p.kind} · {p.lat.toFixed(5)}, {p.lng.toFixed(5)}{p.by ? ` · ${p.by}` : ''}</div></button><a className="btn-icon" href={navUrl(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" aria-label="Navigate"><Navigation className="size-4" /></a><button className="btn-icon" aria-label="Remove" onClick={() => actions.removeSitePin(farm.id, p.id)}><Trash2 className="size-4" /></button></div>)
               : <div className="text-sm text-muted">No pins yet. USWTDB doesn't include O&M buildings. Use "Drop pin → O&M" above, and the pin then shows on every job here as "Check in at O&M".</div>}
           </Card>
           <Card>

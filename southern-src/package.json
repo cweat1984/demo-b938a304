@@ -8,7 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "themes:md": "tsx scripts/themes-md.ts"
+    "themes:md": "tsx scripts/themes-md.ts",
+    "typecheck": "tsc -b",
+    "test:unit": "tsx tests/security-unit.mjs",
+    "test:stress": "playwright test tests/adversarial-stress.spec.ts --config tests/playwright.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

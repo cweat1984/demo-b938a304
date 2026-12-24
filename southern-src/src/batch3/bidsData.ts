@@ -43,9 +43,9 @@ function seed(): Rfq[] {
 }
 interface BState { rfqs: Rfq[]; v: number }
 const KEY = 'sc-bids-v2'
-const load = (): BState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1) return s } catch { /* */ } return { rfqs: seed(), v: 1 } }
+const load = (): BState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1 && Array.isArray(s.rfqs)) return { rfqs: s.rfqs.filter((r: unknown) => r && typeof r === 'object'), v: 1 } } catch { /* */ } return { rfqs: seed(), v: 1 } }
 export const useBids = create<BState>(() => load())
-const mut = (fn: (s: BState) => void) => { const s = structuredClone(useBids.getState()); fn(s); useBids.setState(s); localStorage.setItem(KEY, JSON.stringify(s)) }
+const mut = (fn: (s: BState) => void) => { const s = structuredClone(useBids.getState()); fn(s); useBids.setState(s); try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* quota / private mode */ } }
 export const vendor = (id: string) => VENDORS.find(v => v.id === id)!
 export const money = (n: number) => `$${Math.round(n).toLocaleString()}`
 export const laneAvg = (lane: string) => { const h = LANE_HISTORY[lane]; return h?.length ? h.reduce((a, b) => a + b, 0) / h.length : undefined }

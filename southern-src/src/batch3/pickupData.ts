@@ -80,9 +80,9 @@ function seedPickups(): Pickup[] {
 }
 export interface PickState { pickups: Pickup[]; assigned: Record<string, { driverId: string; override?: string; confirmed?: boolean }>; v: number }
 const KEY = 'sc-pickup-v2'
-const load = (): PickState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1) return s } catch { /* */ } return { pickups: seedPickups(), assigned: {}, v: 1 } }
+const load = (): PickState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1 && Array.isArray(s.pickups) && s.assigned && typeof s.assigned === 'object' && !Array.isArray(s.assigned)) return { pickups: s.pickups.filter((p: unknown) => p && typeof p === 'object'), assigned: s.assigned, v: 1 } } catch { /* */ } return { pickups: seedPickups(), assigned: {}, v: 1 } }
 export const usePickup = create<PickState>(() => load())
-const save = () => localStorage.setItem(KEY, JSON.stringify(usePickup.getState()))
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(usePickup.getState())) } catch { /* quota / private mode */ } }
 export const pickActions = {
   assign(pid: string, driverId: string, override?: string) { usePickup.setState(s => ({ assigned: { ...s.assigned, [pid]: { driverId, override } } })); save() },
   unassign(pid: string) { usePickup.setState(s => { const a = { ...s.assigned }; delete a[pid]; return { assigned: a } }); save() },

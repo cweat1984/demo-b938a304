@@ -78,8 +78,8 @@ const LIST = 'sc-guest-passes'
 /** Ids only. A guest page may read this so a revoke in this browser is honored, and may not write it or see the signed links. */
 const REV_LOCAL = 'sc-guest-revoked'
 export const localRevokedIds = (): string[] => { try { const v = JSON.parse(localStorage.getItem(REV_LOCAL) || '[]'); return Array.isArray(v) ? v.map(String) : [] } catch { return [] } }
-export const passes = (): PassRec[] => { try { return JSON.parse(localStorage.getItem(LIST) || '[]') } catch { return [] } }
-export const savePasses = (l: PassRec[]) => { localStorage.setItem(LIST, JSON.stringify(l)); try { localStorage.setItem(REV_LOCAL, JSON.stringify(l.filter(p => p.revoked).map(p => p.i))) } catch { /* quota */ } }
+export const passes = (): PassRec[] => { try { const v = JSON.parse(localStorage.getItem(LIST) || '[]'); return Array.isArray(v) ? v.filter((p): p is PassRec => !!p && typeof p === 'object' && typeof p.i === 'string') : [] } catch { return [] } }
+export const savePasses = (l: PassRec[]) => { try { localStorage.setItem(LIST, JSON.stringify(l)); localStorage.setItem(REV_LOCAL, JSON.stringify(l.filter(p => p.revoked).map(p => p.i))) } catch { /* quota */ } }
 export const GUEST_KEY = 'sc-guest'           // sessionStorage: the active guest token
 export const DEVICE_KEY = 'sc-guest-device'   // localStorage: this browser opened a guest pass → no role picker here
 export const LOCK_KEY = 'sc-guest-locked'      // localStorage: this browser used a pass that ended

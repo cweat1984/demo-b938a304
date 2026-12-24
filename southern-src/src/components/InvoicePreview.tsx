@@ -9,6 +9,7 @@ import { companyOf } from '../data/brand'
 import { Modal, Button, Field } from './ui'
 import { parseNum, typing, LIMITS } from '../lib/num'
 import { branding } from '../data/branding'
+import { safeImgSrc } from '../lib/safe'
 import { cn } from '../lib/util'
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
@@ -18,11 +19,12 @@ export function printInvoice(db: T.DB, inv: Pick<T.Invoice, 'invNo' | 'jobId' | 
   const j = byId(db.jobs, inv.jobId), c = byId(db.customers, inv.customerId), co = companyOf(db), b = branding()
   const rows = inv.lines.map(l => `<tr><td>${esc(l.description)}</td><td class=n>${l.qty}</td><td class=n>${money2(l.rate)}</td><td class=n>${money2(l.qty * l.rate)}</td></tr>`).join('')
   const html = `<!doctype html><title>${esc(inv.invNo)}</title><style>body{font:14px system-ui,sans-serif;margin:40px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}.n{text-align:right}.t td{font-weight:700;border-top:2px solid #111}.m{color:#555}</style>
-${b.logo ? `<img src="${esc(b.logo)}" alt="" style="max-height:56px;max-width:220px;margin-bottom:8px">` : ''}<h1>${esc(b.name || co?.name || 'Invoice')}</h1><div class=m>${esc(co?.phone ?? '')}</div>
+${safeImgSrc(b.logo) ? `<img src="${esc(safeImgSrc(b.logo)!)}" alt="" style="max-height:56px;max-width:220px;margin-bottom:8px">` : ''}<h1>${esc(b.name || co?.name || 'Invoice')}</h1><div class=m>${esc(co?.phone ?? '')}</div>
 <h2>Invoice ${esc(inv.invNo)}</h2><div>Bill to: <b>${esc(c?.name ?? '')}</b></div><div class=m>Job #${esc(j?.jobNo ?? '')} · ${esc(j?.name ?? '')}${inv.customerPo ? ` · PO ${esc(inv.customerPo)}` : ''}</div><div class=m>Date ${fmtDate(inv.date)} · Due ${fmtDate(inv.due)}</div>
 <table><tr><th>Description</th><th class=n>Qty</th><th class=n>Rate</th><th class=n>Amount</th></tr>${rows}<tr class=t><td colspan=3>Total</td><td class=n>${money2(inv.amount)}</td></tr>${inv.paid ? `<tr><td colspan=3>Paid</td><td class=n>${money2(inv.paid)}</td></tr><tr class=t><td colspan=3>Balance due</td><td class=n>${money2(inv.amount - inv.paid)}</td></tr>` : ''}</table>
 <script>setTimeout(()=>print(),300)</script>`
   const w = window.open('', '_blank'); if (!w) { toast.error('Allow pop-ups to print the invoice'); return false }
+  try { w.opener = null } catch { /* */ }
   w.document.write(html); w.document.close(); return true
 }
 

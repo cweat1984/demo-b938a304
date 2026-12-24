@@ -37,7 +37,7 @@ const lock = (c?: GuestClaims) => { localStorage.setItem(LOCK_KEY, JSON.stringif
 export default function GuestLayer() {
   const ready = useStore(s => s.ready), session = useStore(s => s.session)
   const [claims, setClaims] = useState<GuestClaims | null>(null)
-  const [locked, setLocked] = useState<{ n: string; why: string } | null>(() => { try { const v = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); return v ? { n: v.n, why: 'expired' } : null } catch { return null } })
+  const [locked, setLocked] = useState<{ n: string; why: string } | null>(() => { try { const v = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); return v && typeof v === 'object' ? { n: String(v.n ?? ''), why: 'expired' } : null } catch { return null } })
   const [now, setNow] = useState(Date.now())
   // on load: a ?guest= link, or a restored guest session
   useEffect(() => {

@@ -32,6 +32,7 @@ export async function logoFromUrl(raw: string): Promise<string> {
   let t = raw.trim(); if (!t) throw new LogoUrlError('Paste the company website or a logo address', 'address')
   if (!/^https?:\/\//i.test(t)) t = 'https://' + t.replace(/^\/+/, '')
   let u: URL; try { u = new URL(t) } catch { throw new LogoUrlError('That doesn’t look like a web address — e.g. bobsmachinemoving.com', 'address') }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new LogoUrlError('That doesn’t look like a web address — e.g. bobsmachinemoving.com', 'address')
   if (!/\./.test(u.hostname)) throw new LogoUrlError('That doesn’t look like a web address — e.g. bobsmachinemoving.com', 'address')
   const get = async (x: string) => { const r = await fetch(x, { mode: 'cors', credentials: 'omit' }); if (!r.ok) throw new LogoUrlError(`The site answered ${r.status}`, 'http'); return r }
   const img = async (x: string) => { const r = await get(x); const b = await r.blob(); if (!b.type.startsWith('image/') || b.size < 100) throw new LogoUrlError('not an image', 'none'); return toDataUrl(b) }

@@ -12,6 +12,7 @@ import { SchedColorsCard } from './SchedColorsCard'
 import { extractColors, logoFromUrl, themeOptions, type ThemeOption } from '../lib/logoColors'
 import { tokens, type Palette } from '../data/themes'
 import { cn } from '../lib/util'
+import { safeImgSrc } from '../lib/safe'
 
 const LIGHT: Palette = { primary: '#d62f2f', secondary: '#475467', accent: '#d62f2f', bg: '#f6f7f9', surface: '#ffffff', text: '#0d1014' }
 const DARK: Palette = { primary: '#ffffff', secondary: '#9ca1a8', accent: '#9ca1a8', bg: '#141517', surface: '#1f2124', text: '#f2f4f7' }
@@ -29,7 +30,7 @@ function Preview({ b, mode }: { b: Branding; mode: 'light' | 'dark' }) {
   const t = tokens(brandPalette(mode === 'light' ? LIGHT : DARK, { ...b, primary: b.primary, accent: b.accent }))
   return <div className="rounded-2xl overflow-hidden border hairline" style={{ background: t.bg, color: t.text }} data-testid={`brand-preview-${mode}`}>
     <div className="flex items-center gap-2.5 px-4 py-3" style={{ background: t.surface, borderBottom: `1px solid ${t.line}` }}>
-      {b.logo ? <img src={b.logo} alt="" className="size-8 rounded-lg object-contain bg-white" /> : <div className="size-8 rounded-lg grid place-items-center font-bold text-xs" style={{ background: t.primary, color: t.accentInk }}>{b.shortName.slice(0, 3)}</div>}
+      {safeImgSrc(b.logo) ? <img src={safeImgSrc(b.logo)} alt="" className="size-8 rounded-lg object-contain bg-white" /> : <div className="size-8 rounded-lg grid place-items-center font-bold text-xs" style={{ background: t.primary, color: t.accentInk }}>{b.shortName.slice(0, 3)}</div>}
       <div><div className="font-semibold leading-none text-sm">{b.appName}</div><div className="text-[10px] uppercase tracking-wide mt-1" style={{ color: t.muted }}>{b.name}</div></div>
       <span className="ml-auto text-[10px] uppercase font-semibold" style={{ color: t.muted }}>{mode}</span></div>
     <div className="p-4 flex flex-col gap-3" style={{ background: t.surface }}>

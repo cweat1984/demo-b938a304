@@ -168,7 +168,7 @@ export default function Shell() {
   const defaultTabs = nav.slice(0, 4).map(p => p.key)
   const uKey = userKey(session)
   const myTabs = useNavPrefs(st => st.tabs[uKey])
-  const mobileTabs = (myTabs ?? defaultTabs).map(k => nav.find(p => p.key === k)).filter(Boolean) as typeof nav
+  const mobileTabs = (Array.isArray(myTabs) ? myTabs : defaultTabs).map(k => nav.find(p => p.key === k)).filter(Boolean) as typeof nav
   useEffect(() => { useNavPrefs.getState().visit(uKey, page) }, [uKey, page])
   useEffect(() => {
     const el = document.querySelector<HTMLElement>('[data-testid=hub-tabs] [aria-current=page]')

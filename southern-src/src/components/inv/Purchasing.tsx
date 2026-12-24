@@ -13,7 +13,7 @@ import { PO_FLOW, poTotal, threeWay, targetLabel, targetRef, resolveScan, onOrde
 
 // ---------- small dismissible tips ----------
 const TIP_KEY = 'sc-inv-tips'
-const readTips = (): string[] => { try { return JSON.parse(localStorage.getItem(TIP_KEY) || '[]') } catch { return [] } }
+const readTips = (): string[] => { try { const v = JSON.parse(localStorage.getItem(TIP_KEY) || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 export const resetTips = () => { localStorage.removeItem(TIP_KEY); window.dispatchEvent(new Event('sc-tips')) }
 export function Tip({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   const [hidden, setHidden] = useState(() => readTips().includes(id))

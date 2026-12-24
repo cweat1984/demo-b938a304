@@ -10,6 +10,7 @@ import { useLocals } from '../union/UnionPage'
 import { useUnion } from '../union/ustore'
 import { localColor } from '../union/UnionMap'
 import { buildHistory, agg, historyCsv, NO_LOCAL, HISTORY_VIEWERS, type HRow, type History } from '../union/unionHistory'
+import { safeHref } from '../lib/safe'
 
 const n1 = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 })
 const colOf = (k: string) => k === NO_LOCAL ? '#94a3b8' : localColor(k)
@@ -84,7 +85,7 @@ function LocalDrill({ rows }: { rows: HRow[] }) {
   const [open, setOpen] = useState<number | null>(years[0] ?? null)
   const src = rows.find(r => r.fringeSrc)?.fringeSrc
   return <div className="space-y-2 text-sm" data-testid="uh-drill">
-    {src ? <div className="text-xs rounded-lg p-2" style={{ background: '#0f2d520f' }}>Fringe rate source: <a href={src.u} target="_blank" rel="noreferrer" style={{ color: '#c4581c' }}>{src.wd}</a> · effective {fmtDate(src.eff)} · hours before that date are credited, $ not priced.</div> : rows[0]?.local !== NO_LOCAL ? <div className="text-xs text-warn">No published fringe rate for this local — hours credited, contributions not priced.</div> : <div className="text-xs text-muted">Open-shop hours — no union fringe.</div>}
+    {src ? <div className="text-xs rounded-lg p-2" style={{ background: '#0f2d520f' }}>Fringe rate source: <a href={safeHref(src.u)} target="_blank" rel="noopener noreferrer" style={{ color: '#c4581c' }}>{src.wd}</a> · effective {fmtDate(src.eff)} · hours before that date are credited, $ not priced.</div> : rows[0]?.local !== NO_LOCAL ? <div className="text-xs text-warn">No published fringe rate for this local — hours credited, contributions not priced.</div> : <div className="text-xs text-muted">Open-shop hours — no union fringe.</div>}
     {years.map(y => { const rs = rows.filter(r => r.year === y), a = agg(rs); return <div key={y} className="rounded-xl border hairline overflow-hidden">
       <button onClick={() => setOpen(open === y ? null : y)} data-testid="uh-drill-year" className="w-full flex items-center gap-2 p-2.5 text-left hover:bg-black/5">{open === y ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}<b>{y}</b><span className="text-muted text-xs">{rs.length} jobs · {a.days} days</span><span className="ml-auto num text-xs">{n1(a.reg)} reg · {n1(a.ot)} OT · {n1(a.night)} night · {n1(a.travel)} travel</span><b className="num">{n1(a.hrs)} h</b></button>
       {open === y && <YearJobs rows={rs} />}
@@ -116,7 +117,7 @@ function printHistory(name: string, h: History) {
 <h2>By local</h2><table><tr><th>Local</th><th>Reg</th><th>OT</th><th>Night</th><th>Travel</th><th>Total h</th><th>Fringe credited</th><th>Per diem</th><th>Job pay</th></tr>${locs.map(lrow).join('')}<tr><td><b>All</b></td><td>${n1(t.reg)}</td><td>${n1(t.ot)}</td><td>${n1(t.night)}</td><td>${n1(t.travel)}</td><td><b>${n1(t.hrs)}</b></td><td>${money(t.fringe)}</td><td>${money(t.perDiem)}</td><td>${money(t.jobPay)}</td></tr></table>
 ${years.map(y => `<h2>${y}</h2><table><tr><th>Job</th><th>Local</th><th>Reg</th><th>OT</th><th>Night</th><th>Travel</th><th>Fringe</th><th>Per diem</th><th>Job pay</th></tr>${h.rows.filter(r => r.year === y).map(r => `<tr><td>${esc(r.jobLabel)}${r.source === 'demo' ? ' (demo)' : ''}</td><td>${r.local === NO_LOCAL ? 'Open shop' : r.local}</td><td>${n1(r.reg)}</td><td>${n1(r.ot)}</td><td>${n1(r.night)}</td><td>${n1(r.travel)}</td><td>${r.local === NO_LOCAL ? '—' : r.fringe != null ? money(r.fringe) : 'n/a'}</td><td>${money(r.perDiem)}</td><td>${money(r.jobPay)}</td></tr>`).join('')}</table>`).join('')}
 </body></html>`
-  const w = window.open('', '_blank')
+  const w = window.open('', '_blank'); if (w) try { w.opener = null } catch { /* */ }
   if (w) { w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print() } catch { /* */ } }, 400) }
   else { const b = new Blob([html], { type: 'text/html' }); location.href = URL.createObjectURL(b) }
 }

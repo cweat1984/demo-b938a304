@@ -133,7 +133,7 @@ export function SiteView({ s }: { s: T.Site }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="card p-4"><Kv k="Location" v={`${s.city}, ${s.state}`} /><Kv k="Coordinates" v={`${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}`} />{s.gate && <Kv k="Gate" v={s.gate} />}{s.hospital && <Kv k="Nearest hospital" v={s.hospital} />}</div>
-      <a href={navUrl(s.lat, s.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl bg-info/15 text-info font-semibold"><Navigation className="size-4" />Navigate</a>
+      <a href={navUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl bg-info/15 text-info font-semibold"><Navigation className="size-4" />Navigate</a>
       {s.windFarmId && <Ref to={{ type: 'windfarm', id: s.windFarmId }} className="font-semibold">Open wind farm record →</Ref>}
       <div><Title>Jobs at this site</Title><div className="card p-0">{jobs.map(j => <RowLink key={j.id} to={{ type: 'job', id: j.id }} right={j.stage}><div className="font-semibold truncate">#{j.jobNo} · {customerOf(db, j).name}</div><div className="text-xs text-muted">{j.name} · {fmtDate(j.startDate)}</div></RowLink>)}</div></div>
     </div>

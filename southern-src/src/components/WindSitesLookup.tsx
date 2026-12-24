@@ -29,7 +29,7 @@ export function WindSitesLookup({ field }: { field?: boolean }) {
               <div className="text-xs text-muted truncate">{s.county} Co., {s.st} · {s.operator} · {s.model}</div>
               <div className="text-[11px] text-faint num">{s.lat.toFixed(4)}, {s.lng.toFixed(4)}</div>
             </button>
-            <a href={windDirectionsUrl(s.lat, s.lng)} target="_blank" rel="noreferrer" data-testid="wind-site-dir" className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-xl bg-info-solid text-white text-sm font-semibold">
+            <a href={windDirectionsUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" data-testid="wind-site-dir" className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-xl bg-info-solid text-white text-sm font-semibold">
               <Navigation className="size-4" /><span className="hidden sm:inline">Directions</span>
             </a>
           </div>

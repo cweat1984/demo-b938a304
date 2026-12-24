@@ -10,6 +10,7 @@ import { PageHeader, Badge, Button, Empty, Modal, Field } from '../components/ui
 import Linkify from '../components/Linkify'
 import JobPicker from '../components/JobPicker'
 import { storeFile, getBlob, FILE_MAX } from '../lib/fileStore'
+import { safeFileHref, safeImgSrc } from '../lib/safe'
 
 type Kind = T.Job['docs'][number]['kind'] | 'Certification' | 'Company'
 const COMPANY_KINDS = ['Insurance / COI', 'W-9', 'MSA / Contract', 'Policy', 'Other'] as const
@@ -42,7 +43,7 @@ export default function Vault() {
       <div className="flex gap-2 overflow-x-auto no-scrollbar mb-4">{kinds.map(k => <button key={k} onClick={() => setKind(k)} className={cn('shrink-0 rounded-full px-3.5 h-9 text-sm font-semibold border transition', kind === k ? 'bg-surface-3 border-accent text-ink' : 'border-line text-muted hover:text-ink')}>{k === 'All' ? 'All' : k} <span className="num text-xs opacity-70">{k === 'All' ? docs.length : docs.filter(d => d.kind === k).length}</span></button>)}</div>
       {list.length ? <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{list.slice(0, 120).map(d => { const Icon = ICON[d.kind] ?? FileText; const j = d.jobId ? byId(db.jobs, d.jobId) : undefined; const e = d.empId ? byId(db.employees, d.empId) : undefined; return (
         <div key={d.id} className="card p-4 flex gap-3 items-start" data-testid="vault-doc">
-          <button onClick={() => setPreview(d)} aria-label={`Preview ${d.name}`} className={cn('grid size-12 shrink-0 place-items-center rounded-xl overflow-hidden', d.kind === 'Photo' ? 'bg-accent/15 text-accent' : 'bg-surface-2')}>{d.dataUrl && d.kind === 'Photo' ? <img src={d.dataUrl} alt="" className="size-full object-cover" /> : <Icon className="size-5" />}</button>
+          <button onClick={() => setPreview(d)} aria-label={`Preview ${d.name}`} className={cn('grid size-12 shrink-0 place-items-center rounded-xl overflow-hidden', d.kind === 'Photo' ? 'bg-accent/15 text-accent' : 'bg-surface-2')}>{d.dataUrl && d.kind === 'Photo' && safeImgSrc(d.dataUrl) ? <img src={safeImgSrc(d.dataUrl)} alt="" className="size-full object-cover" /> : <Icon className="size-5" />}</button>
           <div className="min-w-0 flex-1">
             <button onClick={() => setPreview(d)} className="ref-link text-left font-semibold text-sm truncate block max-w-full">{d.name}</button>
             <div className="text-xs text-muted mt-0.5">{d.kind}{d.sub ? ` · ${d.sub}` : ''} · {fmtDate(d.added)} · <Linkify text={d.by} /></div>
@@ -51,7 +52,7 @@ export default function Vault() {
         </div>) })}</div> : <Empty title="No files match" />}
       {list.length > 120 && <div className="text-sm text-muted mt-3">Showing 120 of {list.length} — search to narrow.</div>}
       {preview && <Modal open onClose={() => setPreview(null)} title={preview.name} sub={`${preview.kind} · added ${fmtDate(preview.added)} by ${preview.by}`} width={620}>
-        {preview.blobId ? <BlobLink id={preview.blobId} name={preview.name} /> : preview.dataUrl ? (preview.dataUrl.startsWith('data:image') ? <img src={preview.dataUrl} alt="" className="rounded-xl w-full" /> : <a className="ref-link" href={preview.dataUrl} download={preview.name}>Download file</a>) : <div className="rounded-2xl bg-surface-2 p-8 text-center text-sm text-muted"><FileText className="size-10 mx-auto mb-3 opacity-60" />Demo file — the real PDF lives here once storage is connected.</div>}
+        {preview.blobId ? <BlobLink id={preview.blobId} name={preview.name} /> : preview.dataUrl ? (preview.dataUrl.startsWith('data:image') && safeImgSrc(preview.dataUrl) ? <img src={safeImgSrc(preview.dataUrl)} alt="" className="rounded-xl w-full" /> : safeFileHref(preview.dataUrl) ? <a className="ref-link" href={safeFileHref(preview.dataUrl)} download={preview.name}>Download file</a> : <div className="rounded-2xl bg-surface-2 p-8 text-center text-sm text-muted">This file can’t be opened.</div>) : <div className="rounded-2xl bg-surface-2 p-8 text-center text-sm text-muted"><FileText className="size-10 mx-auto mb-3 opacity-60" />Demo file — the real PDF lives here once storage is connected.</div>}
         <div className="flex gap-2 mt-4">{preview.jobId && <Button onClick={() => { open({ type: 'job', id: preview.jobId! }); setPreview(null) }}>Open job</Button>}{preview.empId && <Button onClick={() => { open({ type: 'employee', id: preview.empId! }); setPreview(null) }}>Open person</Button>}<Badge>Version history · 1 rev</Badge></div>
       </Modal>}
       {up && <UploadDoc onClose={() => setUp(false)} />}

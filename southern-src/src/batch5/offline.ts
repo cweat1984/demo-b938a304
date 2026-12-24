@@ -7,8 +7,8 @@ export type QKind = 'Check-in' | 'Photo' | 'Ticket' | 'Time' | 'Other'
 export interface QItem { id: string; kind: QKind; label: string; at: string; state: 'queued' | 'syncing' | 'sent' }
 interface QS { items: QItem[]; simulated: boolean; lastSync?: string }
 const KEY = 'sc-offline-queue'
-export const useQueue = create<QS>(() => { try { return { simulated: false, ...JSON.parse(localStorage.getItem(KEY) || '{"items":[]}') } } catch { return { items: [], simulated: false } } })
-const save = () => { const s = useQueue.getState(); localStorage.setItem(KEY, JSON.stringify({ items: s.items.filter(i => i.state !== 'sent'), lastSync: s.lastSync })) }
+export const useQueue = create<QS>(() => { try { const raw = JSON.parse(localStorage.getItem(KEY) || '{"items":[]}'); const items = Array.isArray(raw?.items) ? raw.items.filter((i: unknown) => i && typeof i === 'object') : []; return { items, simulated: false, lastSync: typeof raw?.lastSync === 'string' ? raw.lastSync : undefined } } catch { return { items: [], simulated: false } } })
+const save = () => { const s = useQueue.getState(); try { localStorage.setItem(KEY, JSON.stringify({ items: (Array.isArray(s.items) ? s.items : []).filter(i => i.state !== 'sent'), lastSync: s.lastSync })) } catch { /* quota / private mode */ } }
 export const isOnline = () => useStore.getState().ui.online && !useQueue.getState().simulated && navigator.onLine !== false
 export function enqueue(kind: QKind, label: string) { useQueue.setState(s => ({ items: [...s.items, { id: uid('q'), kind, label, at: new Date().toISOString(), state: 'queued' }] })); save() }
 const classify = (a: string): QKind => /ticket|sign/i.test(a) ? 'Ticket' : /clock|time|break|hours/i.test(a) ? 'Time' : /check.?in|arriv/i.test(a) ? 'Check-in' : /photo|picture|upload/i.test(a) ? 'Photo' : 'Other'

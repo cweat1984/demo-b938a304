@@ -11,8 +11,8 @@ const PK = 'sc-passkeys'
 const b64u = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0))
 const rand = (n: number) => crypto.getRandomValues(new Uint8Array(n))
-export const passkeys = (): Passkey[] => { try { return JSON.parse(localStorage.getItem(PK) || '[]') } catch { return [] } }
-const savePk = (l: Passkey[]) => localStorage.setItem(PK, JSON.stringify(l))
+export const passkeys = (): Passkey[] => { try { const v = JSON.parse(localStorage.getItem(PK) || '[]'); return Array.isArray(v) ? v.filter((p): p is Passkey => !!p && typeof p === 'object' && typeof p.credId === 'string' && typeof p.role === 'string') : [] } catch { return [] } }
+const savePk = (l: Passkey[]) => { try { localStorage.setItem(PK, JSON.stringify(l)) } catch { /* quota / private mode */ } }
 export async function platformAvailable() { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() } catch { return false } }
 export const deviceLabel = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone · Face ID' : /iPad/.test(u) ? 'iPad · Touch ID' : /Android/.test(u) ? 'Android · fingerprint' : /Mac/.test(u) ? 'Mac · Touch ID' : /Windows/.test(u) ? 'Windows Hello' : 'This device' }
 
@@ -74,9 +74,9 @@ const seedDevices = (): Device[] => [
   { id: 'dv-3', label: 'Surface Pro · Edge', who: 'You', where: 'OKC office', last: ago(60 * 26) },
   { id: 'dv-4', label: 'Galaxy S23 · company phone (MDM)', who: 'You', where: 'Midland, TX', last: ago(60 * 24 * 6) },
 ]
-const loadSec = (): Sec => { try { const s = JSON.parse(localStorage.getItem(SK) || 'null'); if (s) return s } catch { /* */ } return { timeoutMin: 30, devices: seedDevices() } }
+const loadSec = (): Sec => { try { const s = JSON.parse(localStorage.getItem(SK) || 'null'); if (s && typeof s === 'object') { const timeoutMin = typeof s.timeoutMin === 'number' && Number.isFinite(s.timeoutMin) ? s.timeoutMin : 30; const devices = Array.isArray(s.devices) ? s.devices.filter((d: unknown) => d && typeof d === 'object') : seedDevices(); return { timeoutMin, devices } } } catch { /* */ } return { timeoutMin: 30, devices: seedDevices() } }
 export const useSec = create<Sec>(() => loadSec())
-const saveSec = () => localStorage.setItem(SK, JSON.stringify(useSec.getState()))
+const saveSec = () => { try { localStorage.setItem(SK, JSON.stringify(useSec.getState())) } catch { /* quota / private mode */ } }
 const log = (action: string, entity: string, detail: string) => useStore.getState().commit(action, entity, detail, () => {}, { silent: true })
 export const sec = {
   setTimeout(m: number) { useSec.setState({ timeoutMin: m }); saveSec(); log('Changed session timeout', 'Security', `Idle sign-out → ${m} min`) },

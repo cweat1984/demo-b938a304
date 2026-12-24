@@ -56,5 +56,5 @@ export function verdict(p: WxProject, rows: WxHour[]) {
   const peak = rows.reduce((a, r) => (r[p.limitHeight] as number) > (a[p.limitHeight] as number) ? r : a, rows[0])
   return { over, standby: over.length >= 4, peak, peakGust: Math.max(...rows.map(r => r.gust)) }
 }
-export function recordStanddown(key: string, by: string, note: string) { useWx.setState(s => { const sd = { ...s.standdowns, [key]: { by, at: new Date().toISOString(), note } }; localStorage.setItem('sc-wx-standdowns', JSON.stringify(sd)); return { standdowns: sd } }) }
+export function recordStanddown(key: string, by: string, note: string) { useWx.setState(s => { const sd = { ...s.standdowns, [key]: { by, at: new Date().toISOString(), note } }; try { localStorage.setItem('sc-wx-standdowns', JSON.stringify(sd)) } catch { /* quota / private mode */ } return { standdowns: sd } }) }
 export const compass = (d: number) => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16]

@@ -93,7 +93,7 @@ function preferDb(base: T.DB, pend: T.DB | null): T.DB {
   if ((pend.savedRev ?? 0) >= (base.savedRev ?? 0)) return pend
   return base
 }
-const loadPrefs = (): Prefs => { try { const p: Prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('sc-prefs') || '{}') }; if (p.theme !== 'system' && !THEMES.some(t => t.key === p.theme)) p.theme = 'slh'; return p } catch { return DEFAULT_PREFS } }
+const loadPrefs = (): Prefs => { try { const raw = JSON.parse(localStorage.getItem('sc-prefs') || '{}'); const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Partial<Prefs> : {}; const p: Prefs = { ...DEFAULT_PREFS, ...src }; if (p.theme !== 'system' && !THEMES.some(t => t.key === p.theme)) p.theme = 'slh'; if (!['S', 'M', 'L', 'XL'].includes(p.fontSize)) p.fontSize = 'M'; if (!['Inter', 'Barlow', 'System'].includes(p.font)) p.font = 'Inter'; if (p.density !== 'comfortable' && p.density !== 'compact') p.density = 'comfortable'; if (p.mode && p.mode !== 'light' && p.mode !== 'dark') p.mode = undefined; if (!p.navOrder || typeof p.navOrder !== 'object' || Array.isArray(p.navOrder)) p.navOrder = {}; if (!p.hidden || typeof p.hidden !== 'object' || Array.isArray(p.hidden)) p.hidden = {}; if (p.myColor && (typeof p.myColor !== 'object' || Array.isArray(p.myColor))) p.myColor = undefined; if (typeof p.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.accent)) p.accent = DEFAULT_PREFS.accent; return p } catch { return DEFAULT_PREFS } }
 /** `?as=field` embeds a signed-in role without touching this tab's session (used by the side-by-side live demo). */
 // only inside the live-demo frame (never a top-level tab), and never on a browser that opened a guest pass
 /** ?as= embeds (the Phone + office demo) — only inside a SAME-ORIGIN ?sync page, never a guest context or another site's frame. */
@@ -216,6 +216,7 @@ export const useStore = create<State>((set, get) => ({
     if (live) live.onmessage = (ev: MessageEvent) => {
       const m = ev.data as { db: T.DB; baseRev?: number; action: string; entity: string; detail: string; actor: string; quiet?: boolean }
       if (!m?.db || get().session?.role === 'guest') return // a guest tab keeps its scrubbed copy
+      if (!Array.isArray(m.db.jobs) || !Array.isArray(m.db.employees) || !Array.isArray(m.db.assignments)) return
       let db = m.db
       const local = get().db
       if (local?.assignments && (m.baseRev ?? 0) < (local.savedRev ?? 0)) db = keepLocalAdds(local, db)
@@ -283,7 +284,7 @@ export const useStore = create<State>((set, get) => ({
     set({ ui: { ...u, drawer: ref, drawerStack: i >= 0 ? u.drawerStack.slice(0, i) : u.drawer ? [...u.drawerStack, u.drawer].slice(-12) : [], cmdOpen: false } }) },
   back() { const u = get().ui; const st = [...u.drawerStack]; const prev = st.pop() ?? null; set({ ui: { ...u, drawer: prev, drawerStack: st } }) },
   setUI(p) { if (p.filter) saveFilter(get().session, p.filter); set({ ui: { ...get().ui, ...p } }) },
-  setPrefs(p) { const prefs = { ...get().prefs, ...p }; localStorage.setItem('sc-prefs', JSON.stringify(prefs)); set({ prefs }) },
+  setPrefs(p) { const prefs = { ...get().prefs, ...p }; try { localStorage.setItem('sc-prefs', JSON.stringify(prefs)) } catch { /* quota / private mode */ } set({ prefs }) },
   async resetDemo() { if (guestContext() || get().session?.role === 'guest') { console.warn('Reset demo is off for guests'); return } clearUndo(); clearTimeout(saveTimer); saveTimer = undefined; try { localStorage.removeItem(PENDING_KEY); localStorage.removeItem(REV_KEY) } catch { /* */ } const db = await localRepository.reset(); set({ db, ui: { ...get().ui, drawer: null } })
     // dive3 S12: side stores (drug tests, rigging, moves, bids, NCCCO, union, offline queue, drafts…) live under their own sc-* keys — clear them too; keep this browser's settings (branding, security, passkeys, prefs)
     const KEEP = ['sc-prefs', 'sc-branding-v1', 'sc-brand-presets-v1', 'sc-security', 'sc-passkeys', 'sc-gp-lock', 'sc-guest-passes', 'sc-backgrounds', 'sc-sched-colors-v1', 'sc-nav-v1', 'sc-fbdock-y', 'sc-data-reset', 'sc-guest', 'sc-guest-locked']
