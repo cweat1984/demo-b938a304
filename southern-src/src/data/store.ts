@@ -866,6 +866,7 @@ export const actions = {
     S().commit('Resolved field alert', cur.kind, cur.note ?? '', db => {
       const next = resolveFieldAlertOn(db, id, S().session?.name ?? 'Office')
       db.fieldAlerts = next.fieldAlerts
+      db.notices = next.notices
     })
   },
   updateWO(id: string, patch: Partial<T.WorkOrder>) { const w = byId(S().db.workOrders, id)!; S().commit('Updated work order', w.woNo, Object.entries(patch).map(([k, v]) => `${k}: ${typeof v === 'object' ? '…' : v}`).join(', '), db => { Object.assign(byId(db.workOrders, id)!, patch) }) },

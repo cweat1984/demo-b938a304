@@ -1,7 +1,7 @@
 // Demo constants + pure helpers shared by the seed generator and the guest-only build (no data generation here).
 import type * as T from './types'
 export function byIdS<X extends { id: string }>(xs: X[], id?: string) { return xs.find(x => x.id === id) }
-export const DB_VERSION = 29
+export const DB_VERSION = 30
 export const BURDEN = 1.32 // payroll taxes + insurance + benefits on hourly wages
 export const PER_DIEM_RATES: Record<T.PerDiem, number> = { 'Semi Truck': 85, Hotel: 140, 'Daily Truck': 65 }
 export const TRAILER_DAY_COST = 185

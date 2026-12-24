@@ -280,7 +280,7 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
       <div className="flex items-center gap-2 pt-2 border-t hairline">
         {step > 0 && <Button variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => goStep(step - 1)} data-testid="jb-back">Back</Button>}
         <div className="flex-1" />
-        {step === 0 && step0Err && <span className="text-xs text-bad self-center" data-testid="jb-step-err">{step0Err}</span>}{step < 3 && <Button variant="primary" size="lg" data-testid="jb-continue" disabled={(step === 0 && !!step0Err) || (step === 1 && !craneId && !['Heavy Haul', 'Uptower', 'Machine Moving'].includes(type))} onClick={() => { if (step === 1) autoCrew(craneId); goStep(step + 1) }}>Continue</Button>}
+        {step === 0 && step0Err && <span className="text-xs text-bad self-center" data-testid="jb-step-err">{step0Err}</span>}{step < 3 && <Button key={step} variant="primary" size="lg" data-testid="jb-continue" disabled={(step === 0 && !!step0Err) || (step === 1 && !craneId && !['Heavy Haul', 'Uptower', 'Machine Moving'].includes(type))} onClick={() => { if (step === 1) autoCrew(craneId); goStep(step + 1) }}>Continue</Button>}
         {step === 3 && (() => { const jbErr = !name.trim() ? 'Give the job a name (step 1)' : !start || !end ? 'Pick start and end dates' : end < start ? `End date ${end} is before start ${start} — fix the dates` : rateP && !rateP.ok ? rateP.msg : ''
           return <>{jbErr && <span className="text-xs text-bad self-center" data-testid="jb-err">{jbErr}</span>}<Button variant="primary" size="lg" disabled={!!jbErr} onClick={create} data-testid="jb-create">{stage === 'Quote' ? 'Save quote' : 'Create job'}</Button></> })()}
       </div>

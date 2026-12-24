@@ -34,7 +34,8 @@ export function WindSitesLookup({ field }: { field?: boolean }) {
             </a>
           </div>
         ))}
-        {!hits.length && <div className="text-sm text-muted py-6 text-center">No wind sites match.</div>}
+        {!hits.length && <div className="text-sm text-muted py-6 text-center" data-testid="wind-sites-empty">No wind sites match.</div>}
+        {!q.trim() && hits.length > 0 && <div className="text-xs text-muted px-1">Showing key Southern and Midwest farms. Type a farm, state, county, operator, or model.</div>}
       </div>
     </div>
   )

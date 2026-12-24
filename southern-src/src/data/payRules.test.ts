@@ -66,6 +66,16 @@ test('a daylight-saving night uses the date on the entry', () => {
   assert.equal(weeklyNight.reg, 9)
 })
 
+test('Local 627 daily rule pays Saturday 1.5× and Sunday 2×, and the higher multiplier wins', () => {
+  const sat = sum([T('sa', '2026-10-31', 8)], daily)
+  assert.deepEqual({ reg: sat.reg, ot: sat.ot, dt: sat.dt }, { reg: 0, ot: 8, dt: 0 })
+  const sun = sum([T('su', '2026-11-01', 8)], daily)
+  assert.deepEqual({ reg: sun.reg, ot: sun.ot, dt: sun.dt }, { reg: 0, ot: 0, dt: 8 })
+  const longSat = sum([T('ls', '2026-10-31', 10, 'j2')], daily)
+  // Saturday 1.5× for the first 8, then daily OT is also 1.5×; site DT after 12 does not apply yet
+  assert.equal(longSat.ot, 10)
+})
+
 test('people without a rule are weekly, and the defaults stay in the table', () => {
   const db = ensurePayRules({ employees: [{ payRuleId: undefined as string | undefined }, { payRuleId: DAILY_RULE_ID }], payRules: [] as { id: string; name: string; kind: 'weekly' | 'daily'; otAfter: number; otMult: number; satMult: number; sunMult: number; dtMult: number }[] })
   assert.equal(db.employees[0].payRuleId, WEEKLY_RULE_ID)

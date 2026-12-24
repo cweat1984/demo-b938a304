@@ -52,7 +52,7 @@ export function FieldAlertForm({ onDone }: { onDone: () => void }) {
           {units.map((e: T.Equipment) => <option key={e.id} value={e.id}>{eqLabel(e)} · {e.make} {e.model}</option>)}
         </select>
       </Field>
-      <Field label="Short note (optional)"><input className="input h-12" data-testid="fa-note" value={note} onChange={e => setNote(e.target.value.slice(0, 140))} placeholder="What should dispatch know?" /></Field>
+      <Field label="Short note (optional)"><input className="input h-12" data-testid="fa-note" value={note} onChange={e => setNote(e.target.value.slice(0, 280))} placeholder="What should dispatch know?" /></Field>
       <Button size="xl" variant="danger" disabled={busy} onClick={submit} icon={<Siren className="size-5" />} data-testid="fa-submit">Send to Dispatch & Shop</Button>
     </div>
   )

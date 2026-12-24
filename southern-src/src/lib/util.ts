@@ -86,13 +86,17 @@ export function ctStamp(iso?: string | null) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]))
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} CT`
 }
+/** Spreadsheet-safe CSV cell: neutralize leading = + - @, keep real numbers numeric. */
+export function csvSafe(v: unknown): string {
+  const isNum = (s: string) => /^-?\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?%?$/.test(s) && /\d/.test(s)
+  let s = v == null ? '' : String(v)
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) && !isNum(s)) s = "'" + s
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
 export function downloadCsv(name: string, rows: (string | number | undefined | null)[][]) {
   // guest passes without money scope: cost / price / value / rate / amount columns are dropped from every export
   if (hideMoney && rows.length) { const drop = rows[0].map((h, i) => /cost|price|value|rate|amount|total|revenue|margin|budget|pay|wage|\$/i.test(String(h ?? '')) ? i : -1).filter(i => i >= 0); if (drop.length) rows = rows.map(r => r.filter((_, i) => !drop.includes(i))) }
-  // guard against spreadsheet formula injection — but keep real numbers (incl. negatives like -2, -151.4%, -$1,200) numeric
-  const isNum = (s: string) => /^-?\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?%?$/.test(s) && /\d/.test(s)
-  const esc = (v: unknown) => { let s = v == null ? '' : String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) && !isNum(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-  const csv = rows.map(r => r.map(esc).join(',')).join('\r\n')
+  const csv = rows.map(r => r.map(csvSafe).join(',')).join('\r\n')
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   try { csvHooks.onExport?.(name, Math.max(0, rows.length - 1)) } catch { /* audit is best-effort */ }

@@ -333,6 +333,7 @@ export interface FieldAlert {
   status: 'Open' | 'Resolved'
   resolvedAt?: string
   resolvedBy?: string
+  noticeId?: string
 }
 
 export type BreakdownKind = 'Tire Blowout' | 'Truck Issue' | 'Crane Issue' | 'Trailer Issue' | 'Equipment Issue' | 'Hydraulic Leak' | 'Electrical'

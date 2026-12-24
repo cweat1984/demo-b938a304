@@ -110,16 +110,16 @@ export interface RepeatPrefill {
   perDiems: T.PerDiem[]
 }
 
-export function repeatYesterdayPrefill(entry: T.TimeEntry, day = today()): RepeatPrefill {
+export function repeatYesterdayPrefill(entry: T.TimeEntry, day = today(), fallbackUnitId?: string): RepeatPrefill {
   return {
     date: day,
     jobId: entry.jobId,
     activity: entry.activity,
     start: entry.start,
     end: entry.end,
-    mealMin: entry.mealMin,
-    unitId: entry.unitId,
-    perDiems: [...entry.perDiems],
+    mealMin: Number.isFinite(entry.mealMin) ? entry.mealMin : 0,
+    unitId: entry.unitId ?? fallbackUnitId,
+    perDiems: [...(entry.perDiems ?? [])],
   }
 }
 
@@ -152,8 +152,11 @@ export function makeFieldAlert(input: {
 export function applyFieldAlert(db: T.DB, alert: T.FieldAlert, jobNo?: string, unitLabel?: string): T.DB {
   const next: T.DB = { ...db, fieldAlerts: [alert, ...(db.fieldAlerts ?? [])], notices: [...db.notices] }
   const where = [jobNo ? `Job #${jobNo}` : '', unitLabel ?? ''].filter(Boolean).join(' · ')
+  const noticeId = uid('n')
+  const stamped = { ...alert, noticeId }
+  next.fieldAlerts = [stamped, ...(db.fieldAlerts ?? [])]
   next.notices.unshift({
-    id: uid('n'),
+    id: noticeId,
     at: alert.reportedAt,
     severity: alert.kind === 'Weather hold' ? 'Action Required' : 'Urgent',
     title: `${alert.kind}${where ? ` — ${where}` : ''}`,
@@ -167,9 +170,11 @@ export function applyFieldAlert(db: T.DB, alert: T.FieldAlert, jobNo?: string, u
 }
 
 export function resolveFieldAlertOn(db: T.DB, id: string, by: string, at = new Date().toISOString()): T.DB {
+  const cur = (db.fieldAlerts ?? []).find(a => a.id === id)
   return {
     ...db,
     fieldAlerts: (db.fieldAlerts ?? []).map(a => a.id === id ? { ...a, status: 'Resolved' as const, resolvedAt: at, resolvedBy: by } : a),
+    notices: db.notices.map(n => (cur?.noticeId && n.id === cur.noticeId) || (cur && n.title.startsWith(cur.kind) && n.body.includes(chicagoStamp(cur.reportedAt))) ? { ...n, read: true } : n),
   }
 }
 

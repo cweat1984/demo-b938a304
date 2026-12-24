@@ -19,7 +19,7 @@ export function FieldAlertList({ compact }: { compact?: boolean }) {
             <Siren className="size-5 text-bad shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{a.kind}{job ? ` · Job #${job.jobNo}` : ''}{unit ? ` · ${eqLabel(unit)}` : ''}</div>
-              <div className="text-xs text-muted mt-0.5">{a.reportedBy} · {chicagoStamp(a.reportedAt)}{a.note ? ` · ${a.note}` : ''}</div>
+              <div className="text-xs text-muted mt-0.5 break-words">{a.reportedBy} · {chicagoStamp(a.reportedAt)}{a.note ? ` · ${a.note}` : ''}</div>
             </div>
             <Button size="sm" variant="secondary" className="min-h-[44px]" data-testid="field-alert-resolve" onClick={() => actions.resolveFieldAlert(a.id)}>Mark resolved</Button>
           </div>

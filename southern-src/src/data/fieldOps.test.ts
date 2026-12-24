@@ -37,6 +37,9 @@ test('repeat yesterday keeps today and copies job, hours, break, and equipment',
   assert.equal(last?.id, 'te1')
   const pre = repeatYesterdayPrefill(last!, '2026-12-23')
   assert.deepEqual(pre, { date: '2026-12-23', jobId: 'j9', activity: 'Lifting & Hoisting', start: '06:00', end: '16:30', mealMin: 30, unitId: 'eq-12', perDiems: ['Hotel'] })
+  const noUnit = repeatYesterdayPrefill({ ...entry, unitId: undefined }, '2026-12-23', 'eq-99')
+  assert.equal(noUnit.unitId, 'eq-99')
+  assert.equal(lastLoggedEntry([], 'e1', '2026-12-23'), undefined)
 })
 
 test('site clearance and support gear persist on the job record', () => {
@@ -64,4 +67,5 @@ test('field breakdown alert lands in state with Chicago stamp and can be resolve
   const done = resolveFieldAlertOn(next, alert.id, 'Lori Haynes', '2026-12-23T19:00:00.000Z')
   assert.equal(done.fieldAlerts?.[0].status, 'Resolved')
   assert.equal(done.fieldAlerts?.[0].resolvedBy, 'Lori Haynes')
+  assert.equal(done.notices[0].read, true)
 })

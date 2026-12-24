@@ -113,6 +113,7 @@ export default function FieldApp() {
   // "What do you need to do?" bar → open the exact sheet or tab on the phone
   const intent = useGapA(s => s.intent)
   useEffect(() => { if (intent?.kind !== 'field-sheet') return; const k = intent.sheet; useGapA.setState({ intent: null }); if (k.startsWith('tab:')) setTab(k.slice(4) as Tab); else setSheet(k as SheetKey) }, [intent])
+  useEffect(() => { const h = () => setSheet('certs'); window.addEventListener('sc-open-certs', h); return () => window.removeEventListener('sc-open-certs', h) }, [])
   const app = (
     <div className="relative h-full w-full bg-bg flex flex-col overflow-hidden" data-testid="field-app">
       <header className="px-5 pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))] pt-[max(env(safe-area-inset-top),14px)] pb-3 flex items-center gap-3 landscape-short:pt-2 landscape-short:pb-1.5">

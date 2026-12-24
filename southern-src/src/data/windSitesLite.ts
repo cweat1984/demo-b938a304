@@ -1125,7 +1125,7 @@ export const WIND_SITES_LITE: WindSiteLite[] = [
 
 export function searchWindSitesLite(q: string, sites: WindSiteLite[] = WIND_SITES_LITE): WindSiteLite[] {
   const t = q.trim().toLowerCase()
-  if (t.length < 2) return sites.slice(0, 12)
+  if (!t) return sites.slice(0, 12)
   return sites.filter(s => `${s.name} ${s.st} ${s.county} ${s.operator} ${s.model}`.toLowerCase().includes(t)).slice(0, 20)
 }
 

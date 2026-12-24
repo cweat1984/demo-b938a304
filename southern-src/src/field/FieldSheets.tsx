@@ -135,7 +135,7 @@ export function ClockOutForm({ onDone }: { onDone: () => void }) {
     const r = actions.clockOut(me.id, act, pd, note || undefined); if (!r.ok) toast.error(r.reason); else if (r.reason) { toast.warning('Time held for review', { description: r.reason }); onDone() } else { toast.success('Time submitted', { description: pd.length ? `Per diem: ${pd.join(', ')}` : 'Sent for approval' }); onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date: today() } })) } }
   return (
     <div className="flex flex-col gap-5 pb-8">
-      <CertTimeBanner onCerts={() => { /* acknowledge here; full cert list is on More */ }} />
+      <CertTimeBanner onCerts={() => window.dispatchEvent(new Event('sc-open-certs'))} />
       {split.length > 0 && (() => { const tkH = split.reduce((t, [, h]) => t + h, 0), clkH = Math.max(0, Math.round((onMin - (clock?.breakMin ?? 0)) / 6) / 10), off = Math.abs(tkH - clkH) > 0.5
         return <div data-testid="clockout-ticket" className={cn('rounded-2xl text-sm px-4 py-3', off ? 'bg-warn/10 text-warn' : 'bg-ok/10 text-ok')}>Signed ticket: {split.map(([a2, h]) => `${h} h ${a2}`).join(' + ')}. Your time is saved from the clock: <b>{clkH} h</b>.{off ? ' They don’t match — your supervisor will see both and fix it before payroll.' : ' The ticket split is added to the note.'}</div> })()}
       <Field label="What were you doing most of the day?"><select className="input h-12" value={act} onChange={e => setAct(e.target.value as T.Activity)}>{ACTS.map(a => <option key={a}>{a}</option>)}</select></Field>
@@ -149,7 +149,8 @@ export function ClockOutForm({ onDone }: { onDone: () => void }) {
 export function ManualTime({ onDone, repeat }: { onDone: () => void; repeat?: boolean }) {
   const { me, current, db } = useMe()
   const last = lastLoggedEntry(db.time, me.id)
-  const pre = repeat && last ? repeatYesterdayPrefill(last) : null
+  const lastJob = last?.jobId ? db.jobs.find(j => j.id === last.jobId) : undefined
+  const pre = repeat && last ? repeatYesterdayPrefill(last, today(), last.unitId ?? lastJob?.craneId ?? me.homeCraneId) : null
   const [date, setDate] = useState(today())
   const [act, setAct] = useState<T.Activity>(pre?.activity ?? 'Lifting & Hoisting')
   const [start, setStart] = useState(pre?.start ?? '06:00'), [end, setEnd] = useState(pre?.end ?? '16:30'), [meal, setMeal] = useState(pre?.mealMin ?? 30)
@@ -168,7 +169,7 @@ export function ManualTime({ onDone, repeat }: { onDone: () => void; repeat?: bo
   const submit = () => { if (busy || err) return; if (blocked) { toast.error('Acknowledge the certification warning first'); return } setBusy(true); const charged = jobId || (date === today() ? (dayJob ?? current?.id) : dayJob); const r = actions.submitTime({ employeeId: me.id, jobId: charged, unitId: unitId || undefined, date, activity: act, start, end, mealMin: meal, perDiems: pd }); setBusy(false); if (!r.ok) toast.error(r.reason); else if (r.reason) { toast.warning('Time held for review', { description: r.reason }); if (!/flag/i.test(r.reason)) { onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date } })) } } else { toast.success('Time submitted'); onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date } })) } }
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <CertTimeBanner onCerts={() => { /* stay on the sheet; certs live on More */ }} />
+      <CertTimeBanner onCerts={() => window.dispatchEvent(new Event('sc-open-certs'))} />
       {pre && <div className="text-xs text-muted" data-testid="repeat-prefill">Filled from {fmtDate(last!.date)} — today stays {fmtDate(today())}. Change anything before you save.</div>}
       <div className="grid grid-cols-2 gap-3"><Field label="Date"><input type="date" className="input" value={date} min={minD} max={today()} onChange={e => setDate(e.target.value)} data-testid="manual-date" /></Field><Field label="Activity"><select className="input" value={act} onChange={e => setAct(e.target.value as T.Activity)}>{ACTS.map(a => <option key={a}>{a}</option>)}</select></Field></div>
       <div className="grid grid-cols-2 gap-3"><Field label="Job"><select className="input" data-testid="manual-job-pick" value={jobId || (date === today() ? (dayJob ?? current?.id ?? '') : (dayJob ?? ''))} onChange={e => setJobId(e.target.value)}><option value="">Yard / shop</option>{db.jobs.filter(j => j.stage !== 'Quote').map(j => <option key={j.id} value={j.id}>#{j.jobNo} · {j.name}</option>)}</select></Field><Field label="Equipment"><select className="input" data-testid="manual-unit" value={unitId} onChange={e => setUnitId(e.target.value)}><option value="">None</option>{db.equipment.filter(e => e.category !== 'Trailer').map(e => <option key={e.id} value={e.id}>{eqLabel(e)}</option>)}</select></Field></div>
