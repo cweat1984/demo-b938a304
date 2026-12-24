@@ -1043,9 +1043,10 @@ export function seed(): T.DB {
       startDate: st, endDate: addDays(st, days - 1), craneId: undefined, craneIds: undefined, rig: undefined, outside: undefined, trailerIds: [], extras: undefined, stage: 'Quote', status: 'Planned', dayRate: rate, invoiceNo: undefined, closedOut: undefined,
       quote: { revenue: rev, costBudget: Math.round(rev * (0.6 + (i % 4) * 0.03)), mobDemob: mob, quotedAt: q, salesId: tmpl.quote.salesId }, quoteSentAt: q + 'T15:00:00.000Z', quoteLost: { at: addDays(q, 4), reason: LOST_WHY[i % LOST_WHY.length] }, docs: [], notes: 'Lost quote (demo history).' })
   }
+  employees.forEach(e => { if (e.local === 'IUOE Local 627') e.payRuleId = 'pay-daily' })
   return ensurePayRules({
     windSites,
-    version: DB_VERSION, tenantId: 'tenant-slh', company: { id: 'tenant-slh', name: 'Southern Lifting & Hoisting', shortName: 'SLH', assistantName: 'Southern', phone: '(405) 555-0100', modules: { craneRigging: true } }, seededAt: new Date().toISOString(), employees, certs, equipment, configs, customers, sites, jobs, assignments, absences, travel, time, tickets, breakdowns, workOrders, items, checkouts, invLedger, pos, partsRequests, cycleCounts, timeRecs, infoChanges, certShares, sds, hires, notices, audit,
+    version: DB_VERSION, tenantId: 'tenant-slh', company: { id: 'tenant-slh', name: 'Southern Lifting & Hoisting', shortName: 'SLH', assistantName: 'Southern', phone: '(405) 555-0100', modules: { craneRigging: true } }, seededAt: new Date().toISOString(), employees, certs, equipment, configs, customers, sites, jobs, assignments, absences, travel, time, tickets, breakdowns, fieldAlerts: [], workOrders, items, checkouts, invLedger, pos, partsRequests, cycleCounts, timeRecs, infoChanges, certShares, sds, hires, notices, audit,
     craneVendors, contacts, clocks: [], costs, fuel, dvirs, history, divisions: DIVISIONS, branches: BRANCHES, vendors, bills, invoices, pto, hrRecords, incidents, talks, inspections,
   })
 }

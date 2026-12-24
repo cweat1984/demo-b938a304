@@ -20,6 +20,7 @@ import { inspectionDays } from './certValidity'
 import { openQty, isOpen, isReturnable, targetLabel, postInvCost, shelfOf } from './invcore'
 import { rateFor, extraLabel, extraEnd, isOnTicketDates, EXTRA_EDITORS, customerExtraLines } from './extras'
 import { MYINFO_FIELDS, getPath, setPath, emergencyOf } from './myinfo'
+import { applyFieldAlert, ensureFieldOps, makeFieldAlert, resolveFieldAlertOn, type FieldAlertKind } from './fieldOps'
 import { useBranding, setBrandingAudit } from './branding'
 
 export type Theme = ThemeKey | 'system'
@@ -194,6 +195,7 @@ export const useStore = create<State>((set, get) => ({
     }
     // schema check: any collection that isn't the right shape falls back to fresh seed data (per collection), never a white screen
     try { const ref = freshSeed() as unknown as Record<string, unknown>, cur = db as unknown as Record<string, unknown>; const bad = Object.keys(ref).filter(k => Array.isArray(ref[k]) ? !Array.isArray(cur[k]) || (typeof (ref[k] as unknown[])[0] === 'object' && (cur[k] as unknown[]).some(x => !x || typeof x !== 'object')) : ref[k] && typeof ref[k] === 'object' ? !cur[k] || typeof cur[k] !== 'object' : false); if (bad.length) { bad.forEach(k => { cur[k] = ref[k] }); void localRepository.save(db); setTimeout(() => window.dispatchEvent(new CustomEvent('sc-data-reset', { detail: bad })), 1500) } } catch { /* keep what loaded */ }
+    ensureFieldOps(db)
     // flush a pending debounced save when the tab is hidden, reloaded or closed (no 350 ms window of lost edits)
     const flush = () => { if (guestTab() || (get().db as unknown as { __guest?: boolean })?.__guest) { clearTimeout(saveTimer); saveTimer = undefined; return } if (saveTimer !== undefined) { clearTimeout(saveTimer); saveTimer = undefined; const snap = get().db; remember(snap); void localRepository.save(snap).then(() => dropPendingIfCurrent(snap.savedRev)) } }
     window.addEventListener('pagehide', flush); window.addEventListener('beforeunload', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
@@ -832,6 +834,41 @@ export const actions = {
     return { ok: true, jobs: hit.map(j => j.id) }
   },
   setBreakdown(id: string, status: T.Breakdown['status']) { S().commit('Updated breakdown', 'Breakdown', status, db => { byId(db.breakdowns, id)!.status = status }) },
+  reportFieldAlert(input: { kind: FieldAlertKind; jobId?: string; unitId?: string; note?: string }) {
+    const db0 = S().db
+    const session = S().session
+    const alert = makeFieldAlert({ ...input, reportedBy: session?.name ?? 'Field', reportedById: session?.employeeId })
+    const job = input.jobId ? byId(db0.jobs, input.jobId) : undefined
+    const unit = input.unitId ? byId(db0.equipment, input.unitId) : undefined
+    S().commit('Field alert', alert.kind, `${job ? `Job #${job.jobNo}` : 'No job'}${unit ? ` · ${unit.unit}` : ''}`, db => {
+      ensureFieldOps(db)
+      const next = applyFieldAlert(db, alert, job?.jobNo, unit ? `${unit.category} ${unit.unit}` : undefined)
+      db.fieldAlerts = next.fieldAlerts
+      db.notices = next.notices
+    })
+    if (input.kind === 'Equipment breakdown' && input.unitId && unit) {
+      const site = job ? byId(db0.sites, job.siteId) : undefined
+      actions.reportBreakdown({
+        unitId: input.unitId, kind: 'Equipment Issue', severity: 'Down — Can’t Move',
+        lat: site?.lat ?? unit.lat, lng: site?.lng ?? unit.lng, locationText: site ? `${site.name} · ${site.city}` : `Last GPS of ${unit.unit}`,
+        contactName: session?.name ?? 'Field', contactPhone: byId(db0.employees, session?.employeeId)?.phone ?? '',
+        notes: input.note || 'Reported from Field Breakdown / Incident', photos: [], reportedBy: session?.name ?? 'Field',
+      })
+    }
+    if (input.kind === 'Safety incident') {
+      actions.addIncident({ date: today(), jobId: input.jobId, unitId: input.unitId, kind: 'Near Miss', severity: 'High', description: input.note?.trim() || 'Safety incident reported from the field.', status: 'Reported', reportedBy: session?.name ?? 'Field', photos: 0 })
+    }
+    return { ok: true as const, id: alert.id }
+  },
+  resolveFieldAlert(id: string) {
+    const cur = (S().db.fieldAlerts ?? []).find(a => a.id === id)
+    if (!cur || cur.status === 'Resolved') return
+    S().commit('Resolved field alert', cur.kind, cur.note ?? '', db => {
+      const next = resolveFieldAlertOn(db, id, S().session?.name ?? 'Office')
+      db.fieldAlerts = next.fieldAlerts
+      db.notices = next.notices
+    })
+  },
   updateWO(id: string, patch: Partial<T.WorkOrder>) { const w = byId(S().db.workOrders, id)!; S().commit('Updated work order', w.woNo, Object.entries(patch).map(([k, v]) => `${k}: ${typeof v === 'object' ? '…' : v}`).join(', '), db => { Object.assign(byId(db.workOrders, id)!, patch) }) },
   createWO(w: Omit<T.WorkOrder, 'id' | 'woNo'>) {
     // one open PM per unit: a second PM on the same unit is refused (finish or close the open one first)

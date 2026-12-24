@@ -23,6 +23,7 @@ import { OutsideTag } from '../components/OutsideCranes'
 import { outsideOn, vendorOf, outsidePhase, sharedOn, hoursOf, fmtHours, jobCranes, phaseOn, plansOf, craneDay, fmtDown, PHASE_LABEL, firstClash, type RigPhase } from '../data/rig'
 import { PhaseBadge } from '../components/JobRig'
 import { BoardExtras } from '../components/JobExtras'
+import { FieldAlertList } from '../components/FieldAlerts'
 
 type DragData = { empId: string; fromJobId?: string; position?: T.CrewPosition }
 
@@ -108,6 +109,7 @@ export default function Dispatch() {
       <div className="flex gap-5 max-w-[1700px] mx-auto">
         <div className="flex-1 min-w-0 flex flex-col gap-5">
           <PendingCalloffs />
+          <FieldAlertList compact />
           <div className="flex flex-wrap items-center gap-3">
             <div className="mr-auto">
               <div className="label">Dispatch board</div>
