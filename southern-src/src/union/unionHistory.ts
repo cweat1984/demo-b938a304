@@ -5,7 +5,7 @@
  *  • Fringe contributions = hours × the local's published fringe rate (DOL WD), only for hours on/after that WD's effective
  *    date — older hours are credited but the $ are left blank ("rate not on file"), never estimated. */
 import type * as T from '../data/types'
-import { addDays, today } from '../lib/util'
+import { addDays, today, csvSafe } from '../lib/util'
 import { computeEmployee, countyOf, localsForCounty, scaleFor, classFor, type ULocal, type RateProfile, type UClass } from './payroll'
 
 export interface HRow {
@@ -105,7 +105,7 @@ export function agg(rows: HRow[]): Agg {
   return a
 }
 export function historyCsv(name: string, h: History): string {
-  const q = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
+  const q = (v: unknown) => csvSafe(v)
   const head = ['employee', 'source', 'local', 'year', 'job', 'site', 'from', 'to', 'days', 'regular_hrs', 'ot_hrs', 'night_hrs', 'travel_hrs', 'wage', 'fringe_rate', 'fringe_hours', 'fringe_credited', 'fringe_source_wd', 'fringe_source_url', 'per_diem_days', 'per_diem', 'job_specific_pay', 'job_pay_items']
   return [head.join(','), ...h.rows.map(r => [name, r.source === 'demo' ? 'DEMO (generated)' : 'App time entries', r.localName, r.year, r.jobLabel, r.site, r.from, r.to, r.days, r.reg, r.ot, r.night, r.travel, r.wage, r.fringeRate ?? '', r.fringeHrs, r.fringe ?? 'rate not on file', r.fringeSrc?.wd ?? '', r.fringeSrc?.u ?? '', r.perDiemDays, r.perDiem, r.jobPay, r.jobPayWhy.join('; ')].map(q).join(','))].join('\n')
 }

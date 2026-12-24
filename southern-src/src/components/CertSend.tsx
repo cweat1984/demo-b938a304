@@ -88,7 +88,7 @@ function SentCard({ share, onDone }: { share: T.CertShare; onDone: () => void })
       <Badge tone="info">DEMO — nothing was actually sent</Badge>
       <div className="grid grid-cols-2 gap-2 w-full">
         <Button icon={<Download className="size-4" />} onClick={pdf} data-testid="sc-pdf">PDF packet</Button>
-        <Button icon={<Link2 className="size-4" />} onClick={() => { navigator.clipboard?.writeText(shareUrl(live.token)).catch(() => {}); window.open(shareUrl(live.token), '_blank') }} data-testid="sc-link">Open link</Button>
+        <Button icon={<Link2 className="size-4" />} onClick={() => { navigator.clipboard?.writeText(shareUrl(live.token)).catch(() => {}); window.open(shareUrl(live.token), '_blank', 'noopener,noreferrer') }} data-testid="sc-link">Open link</Button>
       </div>
       <Button variant="primary" size="lg" className="w-full" onClick={onDone}>Done</Button>
     </div>

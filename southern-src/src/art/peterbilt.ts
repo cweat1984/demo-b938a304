@@ -8,9 +8,11 @@ export interface TruckPaint { body: string; lower: string; pin: string; pin2?: s
 
 const W = 640, H = 300, G = 270
 
+const hex = (v: string | undefined, fallback: string) => (v && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : fallback)
 export function truckSvg(c: TruckPaint, opt: { id?: string; scene?: { bg: string; ground: string; line?: string }; shadow?: boolean } = {}) {
   const id = (opt.id ?? 'pb') .replace(/[^a-z0-9]/gi, '')
   const u = (n: string) => `${id}-${n}`
+  c = { body: hex(c.body, '#4b5563'), lower: hex(c.lower, '#111827'), pin: hex(c.pin, '#d62f2f'), pin2: c.pin2 ? hex(c.pin2, '#ffffff') : undefined, glass: c.glass ? hex(c.glass, '#3b4656') : undefined, letter: c.letter ? hex(c.letter, '#e5e7eb') : undefined }
   const pin2 = c.pin2 ?? c.pin
   // geometry
   const fx = 556, rx1 = 132, rx2 = 46, wy = 236, tr = 34

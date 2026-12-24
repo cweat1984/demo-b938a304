@@ -179,7 +179,7 @@ function fresh(): MovesState {
   move.items.forEach(i => { const c = components.find(c => c.id === i.compId)!; const l = move.loads.find(l => l.no === i.loadNo); if (!i.travels) c.loc = { kind: 'yard', ref: i.storage! }; else if (l?.status === 'En route') c.loc = { kind: 'transit', ref: l.trailerId }; else if (l?.status === 'Delivered') c.loc = { kind: 'site', ref: move.toProject } })
   return { cranes: CRANES, components, trailers: TRAILERS, moves: [move], rentals, v: 1 }
 }
-const load = (): MovesState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) return s } catch { /* */ } return fresh() }
+const load = (): MovesState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1 && Array.isArray(s.cranes) && Array.isArray(s.components) && Array.isArray(s.trailers) && Array.isArray(s.moves) && Array.isArray(s.rentals)) return s } catch { /* */ } return fresh() }
 
 export const useMoves = create<MovesState>(() => load())
 let t: number | undefined

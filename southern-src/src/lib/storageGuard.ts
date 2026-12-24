@@ -16,6 +16,7 @@ import { useNavPrefs } from '../nav/prefs'
 
 export const resetLog: string[] = []
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const DANGEROUS = new Set(['__proto__', 'prototype', 'constructor'])
 /** Returns a copy of `cur` with every field that doesn't match the shape of `def` replaced by the default. */
 export function conform(def: unknown, cur: unknown, depth = 0): { v: unknown; bad: boolean } {
   if (def === undefined || def === null || typeof def === 'function') return { v: cur, bad: false }
@@ -23,8 +24,9 @@ export function conform(def: unknown, cur: unknown, depth = 0): { v: unknown; ba
   if (isObj(def)) {
     if (!isObj(cur)) return { v: def, bad: true }
     if (depth > 2) return { v: cur, bad: false }
-    let bad = false; const out: Record<string, unknown> = { ...cur }
-    for (const k of Object.keys(def)) { if (!(k in cur) || cur[k] === undefined) continue; const r = conform(def[k], cur[k], depth + 1); if (r.bad) { bad = true; out[k] = r.v } }
+    let bad = false; const out: Record<string, unknown> = {}
+    for (const [k, val] of Object.entries(cur)) { if (DANGEROUS.has(k)) { bad = true; continue } out[k] = val }
+    for (const k of Object.keys(def)) { if (!(k in out) || out[k] === undefined) continue; const r = conform(def[k], out[k], depth + 1); if (r.bad) { bad = true; out[k] = r.v } }
     return { v: out, bad }
   }
   return typeof cur === typeof def ? { v: cur, bad: false } : { v: def, bad: true }

@@ -10,7 +10,7 @@ import { QR, Thumb, Scanner, Pill } from './kit'
 import { resolveScan, sdsExpired, locPath } from '../../data/invcore'
 
 export const GHS_ICON: Record<string, string> = { flame: '🔥', exclamation: '❗', health: '🫁', corrosion: '🧪', environment: '🐟', gas: '🫙', skull: '☠️', oxidizer: '⭕', explosive: '💥' }
-const pdfHref = (s: T.Sds) => (s.pdf?.startsWith('data:') ? s.pdf : `${import.meta.env.BASE_URL}${s.pdf ?? ''}`)
+const pdfHref = (s: T.Sds) => { const p = s.pdf ?? ''; if (/^data:application\/pdf[;,]/i.test(p)) return p; if (/^[a-z][a-z0-9+.-]*:/i.test(p)) return '#'; return `${import.meta.env.BASE_URL}${p}` }
 
 /** One sheet, field-first: first aid, PPE and spill response big at the top; full PDF one tap away. */
 export function SdsSheet({ sds, open, onClose }: { sds: T.Sds; open: boolean; onClose: () => void }) {
@@ -28,7 +28,7 @@ export function SdsSheet({ sds, open, onClose }: { sds: T.Sds; open: boolean; on
       <Big icon={<Droplets className="size-6" />} tone="info" title="Spill / leak">{sds.spill ?? 'Contain with the spill kit; keep out of drains.'}</Big>
       <div className="card p-4"><div className="label mb-1 flex items-center gap-1"><ShieldAlert className="size-4" />Hazards</div><ul className="text-sm list-disc pl-5">{sds.hazards.map(h => <li key={h}>{h}</li>)}</ul></div>
       <div className="card p-4 text-sm flex gap-3 items-center"><Warehouse className="size-5 text-muted" /><span className="flex-1">{sds.storage ?? '—'}{where.length > 0 && <span className="block text-xs text-muted">{where.map(i => locPath(db, i).join(' › ')).slice(0, 2).join(' · ')}</span>}</span><QR value={`SDS:${sds.id}`} size={56} /></div>
-      <a href={pdfHref(sds)} target="_blank" rel="noreferrer" download={sds.pdfName} className="btn inline-flex items-center justify-center gap-2 h-12 rounded-2xl bg-surface-2 font-semibold" data-testid="sds-pdf"><FileText className="size-5" />Open full SDS (PDF)<Download className="size-4 opacity-60" /></a>
+      <a href={pdfHref(sds)} target="_blank" rel="noopener noreferrer" download={sds.pdfName} className="btn inline-flex items-center justify-center gap-2 h-12 rounded-2xl bg-surface-2 font-semibold" data-testid="sds-pdf"><FileText className="size-5" />Open full SDS (PDF)<Download className="size-4 opacity-60" /></a>
     </div>
   </Modal>
 }

@@ -8,10 +8,11 @@ import { useStore } from '../data/store'
 import type { ULocal, URate } from './payroll'
 import { baseContact, RULES, type RuleKey } from './contacts'
 import { useUnionNotes, UNION_ADMIN } from './unionNotes'
+import { safeHref } from '../lib/safe'
 
 const ORANGE = '#c4581c'
 const host = (u: string) => { try { return new URL(u).host.replace(/^www\./, '') } catch { return u } }
-const Src = ({ u, label }: { u: string; label?: string }) => <a href={u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[11px]" style={{ color: ORANGE }}>{label ?? host(u)}<ExternalLink className="size-2.5" /></a>
+const Src = ({ u, label }: { u: string; label?: string }) => <a href={safeHref(u)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-[11px]" style={{ color: ORANGE }}>{label ?? host(u)}<ExternalLink className="size-2.5" /></a>
 const tel = (p: string) => `tel:${p.replace(/ext.*$/i, '').replace(/[^0-9+]/g, '')}`
 export const useUnionAdmin = () => { const r = useStore(s => s.session?.role); return !!r && UNION_ADMIN.includes(r) }
 
@@ -34,10 +35,10 @@ export function LocalContact({ l }: { l: ULocal }) {
     <div className="font-semibold flex items-center gap-2"><Phone className="size-4" style={{ color: ORANGE }} />Who to contact {c.verified.length ? <Badge tone="ok">Verified · public sources</Badge> : <Badge tone="warn">Not verified</Badge>}</div>
     {c.halls.length ? c.halls.map((h, i) => <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-start py-1.5 border-t hairline first:border-0" data-testid="union-contact-hall">
       <MapPin className="size-4 text-muted mt-0.5 shrink-0" />
-      <div className="flex-1 min-w-0"><div className="font-medium">{h.name}</div>{h.addr ? <a className="text-muted break-words" href={`https://maps.apple.com/?q=${encodeURIComponent(h.addr)}`} target="_blank" rel="noreferrer">{h.addr}</a> : null}{h.hours && <div className="text-xs text-muted">{h.hours}</div>}<div><Src u={h.src} label={'Source: ' + host(h.src)} /></div></div>
+      <div className="flex-1 min-w-0"><div className="font-medium">{h.name}</div>{h.addr ? <a className="text-muted break-words" href={`https://maps.apple.com/?q=${encodeURIComponent(h.addr)}`} target="_blank" rel="noopener noreferrer">{h.addr}</a> : null}{h.hours && <div className="text-xs text-muted">{h.hours}</div>}<div><Src u={h.src} label={'Source: ' + host(h.src)} /></div></div>
       {h.phone && <a href={tel(h.phone)} className="shrink-0 font-semibold rounded-lg border hairline px-3 h-11 inline-flex items-center justify-center gap-1 w-full sm:w-auto" style={{ color: ORANGE }}><Phone className="size-3.5" />{h.phone}</a>}
     </div>) : <div className="text-warn">No hall address on file</div>}
-    {c.website && <div className="text-sm">Website: <a href={c.website} target="_blank" rel="noreferrer" style={{ color: ORANGE }} className="break-all">{c.website}</a></div>}
+    {c.website && <div className="text-sm">Website: <a href={safeHref(c.website)} target="_blank" rel="noopener noreferrer" style={{ color: ORANGE }} className="break-all">{c.website}</a></div>}
     <div className="border-t hairline pt-2 space-y-1">
       <div className="text-[11px] uppercase text-muted">Business manager / agents</div>
       {c.people.map(p => <div key={p.name} className="flex items-center gap-2 flex-wrap" data-testid="union-contact-person"><UserRound className="size-3.5 text-muted" /><b>{p.name}</b><span className="text-muted">{p.role}</span><Src u={p.src} /></div>)}
@@ -56,7 +57,7 @@ export function LocalPayScale({ l }: { l: ULocal }) {
   return <div data-testid="union-payscale">
     <div className="font-semibold mb-1 flex items-center gap-2 flex-wrap">Pay scale by classification <span className="text-muted font-normal">({rows.length} lines)</span>{rows.length > 0 && <button className="text-xs underline" style={{ color: ORANGE }} onClick={() => setAll(!all)}>{all ? 'Crane & oiler only' : 'Show all classifications'}</button>}</div>
     {rows.length ? <div className="overflow-auto -mx-1"><table className="w-full text-sm"><thead><tr className="text-left text-muted text-xs"><th className="py-1 px-1">Classification</th><th>Base</th><th>Fringe</th><th>Package</th><th>Source (WD · effective)</th></tr></thead><tbody>
-      {shown.map((r: URate, i) => <tr key={i} className="border-t hairline align-top"><td className="py-1.5 px-1 min-w-36 break-words text-[13px]">{r.cr && <Badge tone="accent">Crane</Badge>} {r.oi && <Badge tone="info">Oiler</Badge>} {r.c}<div className="text-[11px] text-muted">{r.st} · {r.ct}</div></td><td className="num font-semibold">${r.b.toFixed(2)}</td><td className="num">{r.f != null ? '$' + r.f.toFixed(2) : r.ft}</td><td className="num">{r.f != null ? '$' + (r.b + r.f).toFixed(2) : '—'}</td><td className="text-xs"><a href={r.u} target="_blank" rel="noreferrer" style={{ color: ORANGE }}>{r.wd}</a><div className="text-muted">eff. {r.eff}</div></td></tr>)}
+      {shown.map((r: URate, i) => <tr key={i} className="border-t hairline align-top"><td className="py-1.5 px-1 min-w-36 break-words text-[13px]">{r.cr && <Badge tone="accent">Crane</Badge>} {r.oi && <Badge tone="info">Oiler</Badge>} {r.c}<div className="text-[11px] text-muted">{r.st} · {r.ct}</div></td><td className="num font-semibold">${r.b.toFixed(2)}</td><td className="num">{r.f != null ? '$' + r.f.toFixed(2) : r.ft}</td><td className="num">{r.f != null ? '$' + (r.b + r.f).toFixed(2) : '—'}</td><td className="text-xs"><a href={safeHref(r.u)} target="_blank" rel="noopener noreferrer" style={{ color: ORANGE }}>{r.wd}</a><div className="text-muted">eff. {r.eff}</div></td></tr>)}
     </tbody></table></div> : <div className="text-warn font-semibold text-sm">No published scale — not in any 2026 Davis-Bacon determination. Get from the hall's agreement.</div>}
     <div className="text-[11px] text-muted mt-1">Source: U.S. DOL Davis-Bacon wage determinations on SAM.gov (retrieved 2026-10-16). Public-works minimums; private CBA rates may be higher.</div>
   </div>

@@ -96,7 +96,7 @@ export default function JobView({ job, initialTab }: { job: T.Job; initialTab?: 
             <div className="display text-xl font-semibold mt-1">{site.name}</div>
             <div className="text-sm text-muted">{site.city}, {site.state} · {site.gate}</div>
             <div className="flex flex-wrap gap-2 mt-4">
-              <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-info/15 text-info font-semibold text-sm"><Navigation className="size-4" />Navigate</a>
+              <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-info/15 text-info font-semibold text-sm"><Navigation className="size-4" />Navigate</a>
               <CallButton phone={c.phone} label={`${c.contact} (site)`} />
               {sales && <CallButton phone={sales.phone} label={`Sales · ${sales.first}`} variant="ghost" />}
             </div>
@@ -161,7 +161,7 @@ export default function JobView({ job, initialTab }: { job: T.Job; initialTab?: 
                 }
                 actions.setJobStatus(job.id, 'Complete')
               }}>Complete job</Button>}
-              <Button variant="ghost" icon={<Share2 className="size-4" />} data-testid="status-link" onClick={() => { const url = `${location.origin}${location.pathname}?status=${job.jobNo}`; navigator.clipboard?.writeText(url).catch(() => {}); toast.success('Customer status link copied', { description: 'Live stage, crane ETA and signed tickets — no prices.', action: { label: 'Preview', onClick: () => window.open(url, '_blank') } }) }}>Customer status link</Button>
+              <Button variant="ghost" icon={<Share2 className="size-4" />} data-testid="status-link" onClick={() => { const url = `${location.origin}${location.pathname}?status=${job.jobNo}`; navigator.clipboard?.writeText(url).catch(() => {}); toast.success('Customer status link copied', { description: 'Live stage, crane ETA and signed tickets — no prices.', action: { label: 'Preview', onClick: () => window.open(url, '_blank', 'noopener,noreferrer') } }) }}>Customer status link</Button>
               {role !== 'ops' && <Button variant="ghost" icon={<Siren className="size-4" />} onClick={() => setUI({ breakdownOpen: true, breakdownUnit: crane?.id })}>Breakdown</Button>}
               {role !== 'guest' && <DeleteJobButton job={job} />}
             </div>

@@ -4,8 +4,9 @@ import { useAppName, useCompany } from '../data/brand'
 import { useBranding, brandHot, customName } from '../data/branding'
 import { FlagMark } from '../components/Flag'
 import { PoweredBy } from '../components/PoweredBy'
+import { safeImgSrc } from '../lib/safe'
 export function Logo({ size = 40 }: { size?: number }) {
-  const custom = useCompany().logo
+  const custom = safeImgSrc(useCompany().logo)
   if (custom) return <img src={custom} width={size} height={size} alt="" className="rounded-[22%] object-contain bg-white" style={{ width: size, height: size }} />
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden>

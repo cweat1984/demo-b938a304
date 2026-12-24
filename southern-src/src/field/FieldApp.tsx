@@ -8,6 +8,7 @@ import type * as T from '../data/types'
 import { useStore, actions } from '../data/store'
 import { byId, fullName, assignmentsFor, customerOf, siteOf, crewOn, workStatus, certBand, travelOn, overtimeByEntry } from '../data/logic'
 import { today, addDays, fmtDate, dow, cn, range, fmtLong, fmtTs, chiClock, inPayWeek, startOfWeek } from '../lib/util'
+import { safeFileHref } from '../lib/safe'
 import { Avatar, Badge, CallButton } from '../components/ui'
 import { FSheet, useNow, dur, navUrl, BigTile } from './kit'
 import { SdsLibrary } from '../components/inv/Sds'
@@ -193,7 +194,7 @@ function JobHero({ job, date, noCrew }: { job: T.Job; date: string; noCrew?: boo
       <div className="rounded-[28px] bg-surface p-5 flex flex-col gap-4 shadow-[var(--shadow)]" data-testid="current-job">
         <div className="flex items-center gap-2"><Badge tone={job.status === 'On Site' ? 'ok' : 'info'} dot>{job.status}</Badge><span className="text-xs font-bold text-muted num">Job #{job.jobNo}</span><span className="ml-auto text-sm font-semibold num">{date === today() ? 'Today' : fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })} · {job.startTime}</span></div>
         <div><div className="display text-[28px] leading-tight font-semibold">{cust.name}</div><div className="text-muted mt-1">{job.name}</div></div>
-        <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 active:scale-[0.99] transition">
+        <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 active:scale-[0.99] transition">
           <span className="grid size-11 place-items-center rounded-xl bg-info/15 text-info"><MapPin className="size-5" /></span>
           <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{site.name}</span><span className="block text-xs text-muted">{site.city}, {site.state}{site.gate ? ` · ${site.gate}` : ''}</span></span>
           <span className="inline-flex items-center gap-1 rounded-full bg-info-solid text-white text-sm font-semibold px-3 h-9"><Navigation className="size-4" />Go</span>
@@ -212,7 +213,7 @@ function JobHero({ job, date, noCrew }: { job: T.Job; date: string; noCrew?: boo
       {job.docs.some(d => d.kind === 'Lift Plan' || d.kind === 'Site Map' || d.kind === 'Permit') && (
         <div className="card p-4" data-testid="field-docs">
           <div className="label mb-2">Job documents</div>
-          <div className="flex flex-col gap-1">{job.docs.filter(d => d.kind === 'Lift Plan' || d.kind === 'Site Map' || d.kind === 'Permit').slice(-4).map(d => <a key={d.id} href={d.dataUrl ?? '#'} onClick={e => { if (!d.dataUrl) { e.preventDefault(); toast('Opens the PDF (demo)', { description: d.name }) } }} download={d.dataUrl ? d.name : undefined} className="flex items-center gap-3 min-h-12 rounded-xl px-2 hover:bg-surface-2"><FileText className="size-5 text-accent" /><span className="flex-1 min-w-0 truncate text-[15px] font-medium">{d.name}</span><span className="text-xs text-muted">{d.kind}</span></a>)}</div>
+          <div className="flex flex-col gap-1">{job.docs.filter(d => d.kind === 'Lift Plan' || d.kind === 'Site Map' || d.kind === 'Permit').slice(-4).map(d => <a key={d.id} href={safeFileHref(d.dataUrl) ?? '#'} onClick={e => { if (!safeFileHref(d.dataUrl)) { e.preventDefault(); toast('Opens the PDF (demo)', { description: d.name }) } }} download={safeFileHref(d.dataUrl) ? d.name : undefined} className="flex items-center gap-3 min-h-12 rounded-xl px-2 hover:bg-surface-2"><FileText className="size-5 text-accent" /><span className="flex-1 min-w-0 truncate text-[15px] font-medium">{d.name}</span><span className="text-xs text-muted">{d.kind}</span></a>)}</div>
         </div>
       )}
       {!noCrew && <CrewCard crew={crew} />}
@@ -437,7 +438,7 @@ function SiteSheet({ job }: { job: T.Job }) {
   return <div className="flex flex-col gap-4 pb-8" data-testid="site-sheet">
     <div className="rounded-3xl bg-surface p-5"><div className="label">Gate code</div><div className="display text-4xl font-semibold num mt-1" data-testid="site-gate">{site.gate || 'None on file'}</div><div className="text-sm text-muted mt-1">{site.name} · {site.city}, {site.state}</div></div>
     {job.notes && <div className="rounded-3xl bg-surface p-4 text-sm"><div className="label mb-1">Site notes</div>{job.notes}</div>}
-    <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noreferrer" className="h-12 rounded-2xl bg-info-solid text-white font-semibold inline-flex items-center justify-center gap-2"><Navigation className="size-5" />Directions</a>
+    <a href={navUrl(site.lat, site.lng)} target="_blank" rel="noopener noreferrer" className="h-12 rounded-2xl bg-info-solid text-white font-semibold inline-flex items-center justify-center gap-2"><Navigation className="size-5" />Directions</a>
     {docs.length > 0 && <div className="rounded-3xl bg-surface p-4"><div className="label mb-2">Lift plan & documents</div>{docs.map(d => <div key={d.id} className="flex items-center gap-2 py-2 text-sm min-h-[44px]"><FileText className="size-4 text-muted" /><span className="flex-1">{d.name}</span><Badge tone="neutral">{d.kind}</Badge></div>)}</div>}
   </div>
 }

@@ -25,9 +25,9 @@ const SEED: Suggestion[] = [
   { id: 'sg-10', kind: 'Idea', title: 'Swag store points for safety observations', details: 'Reward near-miss reports with store credit.', page: 'safety', by: 'Dana Whitfield', role: 'hr', at: ago(160), votes: ['Dana Whitfield', 'Cale Smith', 'Tammy Rhodes'], status: "Won't do", comments: [{ by: 'Chad Weathers', at: ago(140), text: 'Not now — we don\u2019t want to incentivize volume over quality.' }] },
 ]
 const fresh = (): FState => ({ designMode: true, notes: {}, suggestions: SEED, inbox: [], v: 1 })
-const load = (): FState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1) return s } catch { /* */ } return fresh() }
+const load = (): FState => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.v === 1 && Array.isArray(s.suggestions) && Array.isArray(s.inbox) && s.notes && typeof s.notes === 'object' && !Array.isArray(s.notes)) return { designMode: !!s.designMode, notes: s.notes, suggestions: s.suggestions.filter((x: unknown) => x && typeof x === 'object'), inbox: s.inbox.filter((x: unknown) => x && typeof x === 'object'), v: 1 } } catch { /* */ } return fresh() }
 export const useFeedback = create<FState>(() => load())
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(useFeedback.getState())) } catch { /* quota: drop screenshots? */ } }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(useFeedback.getState())) } catch { /* quota / private mode */ } }
 const mut = (fn: (s: FState) => void) => { const s = structuredClone(useFeedback.getState()); fn(s); useFeedback.setState(s); save() }
 const me = () => useStore.getState().session
 

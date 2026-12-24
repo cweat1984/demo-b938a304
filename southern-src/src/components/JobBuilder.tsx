@@ -29,7 +29,7 @@ function positionsFor(type: T.JobType, crane?: T.Equipment): T.CrewPosition[] {
 
 const DRAFT_KEY = 'sc-jb-draft'
 type Draft = Record<string, unknown> & { prefillKey?: string; step?: number }
-function jbDraftLoad(): Draft | null { try { const r = sessionStorage.getItem(DRAFT_KEY); return r ? JSON.parse(r) as Draft : null } catch { return null } }
+function jbDraftLoad(): Draft | null { try { const r = sessionStorage.getItem(DRAFT_KEY); if (!r) return null; const d = JSON.parse(r) as Draft; return d && typeof d === 'object' && !Array.isArray(d) ? d : null } catch { return null } }
 export function jbDraftClear() { try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* private mode */ } }
 function jbDraftDirty() { const d = jbDraftLoad(); return !!d && ((d.step ?? 0) > 0 || (d.customerId ?? '') !== (d.pfCu ?? '') || String(d.name ?? '').trim() !== String(d.pfName ?? '').trim()) }
 const pfKey = (p?: Partial<T.Job>) => p ? JSON.stringify([p.customerId, p.siteId, p.name, p.craneId, p.windFarmId, p.startDate]) : ''

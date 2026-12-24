@@ -2,6 +2,7 @@
  *  The vendor credit ("Powered by Arrowline", VENDOR_BRAND) is NOT part of this and can't be edited. */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { safeImgSrc } from '../lib/safe'
 
 export interface Branding { name: string; shortName: string; appName: string; logo?: string; primary: string; accent: string; secondary?: string; /** dive3 M14: phone printed on proposals / invoices */ phone?: string }
 export const SOUTHERN_DEFAULTS: Branding = { name: 'Southern Lifting & Hoisting', shortName: 'SLH', appName: 'Southern Command', primary: '#0f2d52', accent: '#c4581c' }
@@ -22,13 +23,14 @@ export const useBranding = create<S>()(persist((set, get) => ({
   set: patch => {
     const cur = get().b, changes = (Object.keys(patch) as (keyof Branding)[]).filter(k => patch[k] !== cur[k])
     if (!changes.length) return
-    set({ b: { ...cur, ...patch } })
+    const next = { ...cur, ...patch }; if (next.logo && !safeImgSrc(next.logo)) delete next.logo
+    set({ b: next })
     audit('Branding updated', 'Company branding', changes.map(k => k === 'logo' ? (patch.logo ? 'logo uploaded' : 'logo removed') : `${LABEL[k]}: ${cur[k] ?? '—'} → ${patch[k] ?? '—'}`).join(' · '))
   },
   reset: () => { set({ b: SOUTHERN_DEFAULTS }); audit('Branding reset', 'Company branding', 'Back to Southern Lifting & Hoisting defaults') },
 }), { name: 'sc-branding-v1',
   // a saved value of the wrong shape falls back to the defaults field by field (never a white screen)
-  merge: (saved, cur) => { if (saved == null) return cur /* nothing saved yet (fresh browser) is not a reset */; const b = (saved as { b?: Partial<Branding> } | undefined)?.b; const note = () => { const g = globalThis as { __scResetLog?: string[] }; (g.__scResetLog ??= []).push('Company branding') }; if (!b || typeof b !== 'object') { note(); return cur } if ((Object.keys(SOUTHERN_DEFAULTS) as (keyof Branding)[]).some(k => k in b && typeof b[k] !== 'string')) note(); const ok = (k: keyof Branding) => typeof b[k] === 'string' && (b[k] as string).length > 0; return { ...cur, b: { ...SOUTHERN_DEFAULTS, ...Object.fromEntries((Object.keys(b) as (keyof Branding)[]).filter(ok).map(k => [k, b[k]])) } as Branding } } }))
+  merge: (saved, cur) => { if (saved == null) return cur /* nothing saved yet (fresh browser) is not a reset */; const b = (saved as { b?: Partial<Branding> } | undefined)?.b; const note = () => { const g = globalThis as { __scResetLog?: string[] }; (g.__scResetLog ??= []).push('Company branding') }; if (!b || typeof b !== 'object') { note(); return cur } if ((Object.keys(SOUTHERN_DEFAULTS) as (keyof Branding)[]).some(k => k in b && typeof b[k] !== 'string')) note(); const ok = (k: keyof Branding) => typeof b[k] === 'string' && (b[k] as string).length > 0 && (k !== 'logo' || !!safeImgSrc(b.logo)); return { ...cur, b: { ...SOUTHERN_DEFAULTS, ...Object.fromEntries((Object.keys(b) as (keyof Branding)[]).filter(ok).map(k => [k, b[k]])) } as Branding } } }))
 export const branding = () => useBranding.getState().b
 /** dive3 M14: the owner renamed the company (not just recolored it) — Southern wording gives way to the brand. */
 export const customName = (b = branding()) => b.name.trim() !== SOUTHERN_DEFAULTS.name || b.shortName.trim() !== SOUTHERN_DEFAULTS.shortName
