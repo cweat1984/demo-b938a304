@@ -11,6 +11,8 @@ import { Button, Field, Badge, confirmChoice, useBackClose } from '../components
 import { SignaturePad } from './kit'
 import { MyCertsPanel } from '../components/CertSend'
 import { useMe } from './FieldApp'
+import { lastLoggedEntry, repeatYesterdayPrefill } from '../data/fieldOps'
+import { CertTimeBanner, useCertAck } from './CertTimeBanner'
 import { ptoBalance } from '../gapb/gstore'
 
 const PER_DIEMS: T.PerDiem[] = ['Semi Truck', 'Hotel', 'Daily Truck']
@@ -67,6 +69,7 @@ export function TicketFlow({ onDone }: { onDone: () => void }) {
         <div className="mt-1.5 text-black/70">Crew: {tk.crewIds.map(id => { const e = byId(db.employees, id); return e ? `${e.first} ${e.last}` : '' }).join(', ')}</div>
         <div className="mt-1 text-black/70">Work: {tk.work}</div>
         {tk.delays && <div className="mt-1 text-black/70">Delays: {tk.delays}</div>}
+        {tk.photoRefs?.length ? <div className="flex gap-2 flex-wrap mt-2" data-testid="ticket-signed-photos">{tk.photoRefs.map(r => <PhotoThumb key={r} src={r} className="size-16 rounded-md object-cover bg-black/5" />)}</div> : null}
         <TicketExtras job={job} date={tk.date} paper />
         <NptList jobId={job.id} date={tk.date} paper />
         <div className="flex items-end justify-between mt-2 pt-2 border-t border-black/15">{tk.signature ? <img src={tk.signature} alt="Customer signature" className="h-12 max-w-[60%] object-contain" /> : <span className="italic">signed</span>}<div className="text-right text-[10px] min-w-0 max-w-[40%] break-words">{tk.signerName}{tk.signerTitle ? <><br />{tk.signerTitle}</> : null}</div></div>
@@ -122,7 +125,9 @@ export function ClockOutForm({ onDone }: { onDone: () => void }) {
   const [pd, setPd] = useState<T.PerDiem[]>([])
   const [note, setNote] = useState(split.length > 1 ? `Ticket split: ${split.map(([a, h]) => `${h} ${a}`).join(' + ')}` : '')
   const onMin = clock ? (Date.now() - new Date(clock.inAt).getTime()) / 60000 : 0
+  const { blocked } = useCertAck()
   const submit = async () => {
+    if (blocked) { toast.error('Acknowledge the certification warning first'); return }
     if (onMin < 1) { // dive3 A3: an instant clock-out is almost always a mis-tap — offer to throw the punch away instead of saving a 0 h entry
       const c = await confirmChoice('Discard this punch?', 'You clocked in less than a minute ago. Discard it, or save a clock-out anyway?', [{ label: 'Discard punch', value: 'd' as const, tone: 'danger' }, { label: 'Save clock-out', value: 'k' as const }]); if (!c) return
       if (c.value === 'd') { actions.discardPunch(me.id); toast.success('Punch discarded', { description: 'Nothing was sent.' }); onDone(); return }
@@ -130,6 +135,7 @@ export function ClockOutForm({ onDone }: { onDone: () => void }) {
     const r = actions.clockOut(me.id, act, pd, note || undefined); if (!r.ok) toast.error(r.reason); else if (r.reason) { toast.warning('Time held for review', { description: r.reason }); onDone() } else { toast.success('Time submitted', { description: pd.length ? `Per diem: ${pd.join(', ')}` : 'Sent for approval' }); onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date: today() } })) } }
   return (
     <div className="flex flex-col gap-5 pb-8">
+      <CertTimeBanner onCerts={() => window.dispatchEvent(new Event('sc-open-certs'))} />
       {split.length > 0 && (() => { const tkH = split.reduce((t, [, h]) => t + h, 0), clkH = Math.max(0, Math.round((onMin - (clock?.breakMin ?? 0)) / 6) / 10), off = Math.abs(tkH - clkH) > 0.5
         return <div data-testid="clockout-ticket" className={cn('rounded-2xl text-sm px-4 py-3', off ? 'bg-warn/10 text-warn' : 'bg-ok/10 text-ok')}>Signed ticket: {split.map(([a2, h]) => `${h} h ${a2}`).join(' + ')}. Your time is saved from the clock: <b>{clkH} h</b>.{off ? ' They don’t match — your supervisor will see both and fix it before payroll.' : ' The ticket split is added to the note.'}</div> })()}
       <Field label="What were you doing most of the day?"><select className="input h-12" value={act} onChange={e => setAct(e.target.value as T.Activity)}>{ACTS.map(a => <option key={a}>{a}</option>)}</select></Field>
@@ -140,13 +146,19 @@ export function ClockOutForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-export function ManualTime({ onDone }: { onDone: () => void }) {
-  const { me, current } = useMe()
+export function ManualTime({ onDone, repeat }: { onDone: () => void; repeat?: boolean }) {
+  const { me, current, db } = useMe()
+  const last = lastLoggedEntry(db.time, me.id)
+  const lastJob = last?.jobId ? db.jobs.find(j => j.id === last.jobId) : undefined
+  const pre = repeat && last ? repeatYesterdayPrefill(last, today(), last.unitId ?? lastJob?.craneId ?? me.homeCraneId) : null
   const [date, setDate] = useState(today())
-  const [act, setAct] = useState<T.Activity>('Lifting & Hoisting')
-  const [start, setStart] = useState('06:00'), [end, setEnd] = useState('16:30'), [meal, setMeal] = useState(30)
-  const [pd, setPd] = useState<T.PerDiem[]>([])
+  const [act, setAct] = useState<T.Activity>(pre?.activity ?? 'Lifting & Hoisting')
+  const [start, setStart] = useState(pre?.start ?? '06:00'), [end, setEnd] = useState(pre?.end ?? '16:30'), [meal, setMeal] = useState(pre?.mealMin ?? 30)
+  const [pd, setPd] = useState<T.PerDiem[]>(pre?.perDiems ?? [])
+  const [jobId, setJobId] = useState(pre?.jobId ?? '')
+  const [unitId, setUnitId] = useState(pre?.unitId ?? current?.craneId ?? me.homeCraneId ?? '')
   const [busy, setBusy] = useState(false)
+  const { blocked } = useCertAck()
   // field fixes: no future dates, end after start, meal 0–120, max 16 h
   const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
   const span = start && end ? mins(end) - mins(start) - (Number.isFinite(meal) ? meal : 0) : 0
@@ -154,15 +166,18 @@ export function ManualTime({ onDone }: { onDone: () => void }) {
   const minD = [addDays(today(), -14), me.hireDate ?? ''].sort().at(-1)!
   const dayJob = useStore.getState().db.assignments.find(x => x.employeeId === me.id && x.date === date)?.jobId
   const err = !date ? 'Pick the date' : date > today() ? 'Can’t add time for a future day' : date < minD ? `Time older than ${fmtDate(minD)} goes through your supervisor` : !start || !end ? 'Enter start and end' : mins(end) <= mins(start) ? 'End must be after start (split overnight shifts at midnight)' : !Number.isFinite(meal) || meal < 0 || meal > 120 ? 'Meal break must be 0–120 min' : span <= 0 ? 'Meal break is longer than the shift' : span > 16 * 60 ? `${(span / 60).toFixed(1)} h is over the 16 h max — check the times` : ''
-  const submit = () => { if (busy || err) return; setBusy(true); const r = actions.submitTime({ employeeId: me.id, jobId: date === today() ? (dayJob ?? current?.id) : dayJob, date, activity: act, start, end, mealMin: meal, perDiems: pd }); setBusy(false); if (!r.ok) toast.error(r.reason); else { toast.success('Time submitted'); onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date } })) } }
+  const submit = () => { if (busy || err) return; if (blocked) { toast.error('Acknowledge the certification warning first'); return } setBusy(true); const charged = jobId || (date === today() ? (dayJob ?? current?.id) : dayJob); const r = actions.submitTime({ employeeId: me.id, jobId: charged, unitId: unitId || undefined, date, activity: act, start, end, mealMin: meal, perDiems: pd }); setBusy(false); if (!r.ok) toast.error(r.reason); else if (r.reason) { toast.warning('Time held for review', { description: r.reason }); if (!/flag/i.test(r.reason)) { onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date } })) } } else { toast.success('Time submitted'); onDone(); window.dispatchEvent(new CustomEvent('time-saved', { detail: { employeeId: me.id, date } })) } }
   return (
     <div className="flex flex-col gap-4 pb-8">
+      <CertTimeBanner onCerts={() => window.dispatchEvent(new Event('sc-open-certs'))} />
+      {pre && <div className="text-xs text-muted" data-testid="repeat-prefill">Filled from {fmtDate(last!.date)} — today stays {fmtDate(today())}. Change anything before you save.</div>}
       <div className="grid grid-cols-2 gap-3"><Field label="Date"><input type="date" className="input" value={date} min={minD} max={today()} onChange={e => setDate(e.target.value)} data-testid="manual-date" /></Field><Field label="Activity"><select className="input" value={act} onChange={e => setAct(e.target.value as T.Activity)}>{ACTS.map(a => <option key={a}>{a}</option>)}</select></Field></div>
-      <div className="grid grid-cols-3 gap-3"><Field label="Start"><input type="time" className="input" value={start} onChange={e => setStart(e.target.value)} /></Field><Field label="End"><input type="time" className="input" value={end} onChange={e => setEnd(e.target.value)} /></Field><Field label="Meal min"><input type="number" inputMode="numeric" min={0} max={120} className="input" value={Number.isFinite(meal) ? meal : ''} onChange={e => setMeal(e.target.value === '' ? NaN : Number(e.target.value))} data-testid="manual-meal" /></Field></div>
+      <div className="grid grid-cols-2 gap-3"><Field label="Job"><select className="input" data-testid="manual-job-pick" value={jobId || (date === today() ? (dayJob ?? current?.id ?? '') : (dayJob ?? ''))} onChange={e => setJobId(e.target.value)}><option value="">Yard / shop</option>{db.jobs.filter(j => j.stage !== 'Quote').map(j => <option key={j.id} value={j.id}>#{j.jobNo} · {j.name}</option>)}</select></Field><Field label="Equipment"><select className="input" data-testid="manual-unit" value={unitId} onChange={e => setUnitId(e.target.value)}><option value="">None</option>{db.equipment.filter(e => e.category !== 'Trailer').map(e => <option key={e.id} value={e.id}>{eqLabel(e)}</option>)}</select></Field></div>
+      <div className="grid grid-cols-3 gap-3"><Field label="Start"><input type="time" className="input" value={start} onChange={e => setStart(e.target.value)} data-testid="manual-start" /></Field><Field label="End"><input type="time" className="input" value={end} onChange={e => setEnd(e.target.value)} data-testid="manual-end" /></Field><Field label="Meal min"><input type="number" inputMode="numeric" min={0} max={120} className="input" value={Number.isFinite(meal) ? meal : ''} onChange={e => setMeal(e.target.value === '' ? NaN : Number(e.target.value))} data-testid="manual-meal" /></Field></div>
       <div><div className="text-xs font-semibold text-muted mb-2">Per diem</div><Chips all={PER_DIEMS} on={pd} disabled={me.perDiemBlocked} toggle={v => setPd(pd.includes(v) ? pd.filter(x => x !== v) : [...pd, v])} /></div>
-      {(() => { const jid = date === today() ? (dayJob ?? current?.id) : dayJob, j = jid ? useStore.getState().db.jobs.find(x => x.id === jid) : undefined; return <div className="text-xs text-muted" data-testid="manual-job">{j ? `Charges to Job #${j.jobNo} (your assignment that day)` : 'No job assignment that day — charged as shop / yard time'}</div> })()}
+      {(() => { const jid = jobId || (date === today() ? (dayJob ?? current?.id) : dayJob), j = jid ? useStore.getState().db.jobs.find(x => x.id === jid) : undefined; return <div className="text-xs text-muted" data-testid="manual-job">{j ? `Charges to Job #${j.jobNo}` : 'No job assignment that day — charged as shop / yard time'}</div> })()}
       {err && <div className="text-sm text-bad" data-testid="manual-err">{err}</div>}
-      <Button size="xl" variant="primary" onClick={submit} disabled={busy || !!err} data-testid="manual-save">Submit time</Button>
+      <Button size="xl" variant="primary" onClick={submit} disabled={busy || !!err || blocked} data-testid="manual-save">Submit time</Button>
     </div>
   )
 }

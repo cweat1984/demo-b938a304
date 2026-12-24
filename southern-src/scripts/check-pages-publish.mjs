@@ -21,6 +21,8 @@ if (!/^exclude:[\s\S]*- southern-src\b/m.test(cfg)) bad('_config.yml does not ex
 else ok('_config.yml excludes southern-src')
 
 fs.rmSync(dest, { recursive: true, force: true })
+// CI installs Jekyll 3.10, which rejects --disable-disk-cache. The destination
+// was just removed, so a disk cache cannot add files to this build.
 const jekyll = spawnSync('jekyll', ['build', '--source', repo, '--destination', dest], { encoding: 'utf8' })
 if (jekyll.status !== 0) {
   bad('jekyll build failed\n' + (jekyll.stderr || jekyll.stdout || '').slice(-2000))

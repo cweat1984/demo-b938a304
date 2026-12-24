@@ -33,8 +33,8 @@ export default function Jobs() {
         <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'pipeline', label: 'Pipeline' }]} />
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setUI({ jobBuilder: {} })}>New job</Button>
       </>} />
-      <div className="flex flex-wrap gap-3 items-center mb-4">
-        <div className="relative w-full sm:w-80"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" placeholder="Job #, customer, city, crane" value={q} onChange={e => setQ(e.target.value)} /></div>
+      <div className="flex flex-wrap gap-3 items-center mb-4 min-w-0">
+        <div className="relative w-full sm:w-80"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" aria-label="Search jobs" placeholder="Job #, customer, city, crane" value={q} onChange={e => setQ(e.target.value)} /></div>
         {view === 'list' && <Segmented size="sm" value={stage} onChange={setStage} options={[{ value: 'active', label: 'Active' }, ...STAGES.map(s => ({ value: s, label: s, count: jobs.filter(x => x.j.stage === s).length })), { value: 'all', label: 'All' }]} />}
       </div>
       {view === 'list' ? (
@@ -58,7 +58,7 @@ export default function Jobs() {
             <div key={s} className="w-72 shrink-0">
               <div className="flex items-center justify-between px-1 mb-2"><span className="font-semibold">{s}</span><span className="text-xs text-muted num">{col.length} · {money(col.reduce((t, x) => t + x.j.quote.revenue, 0), true)}</span></div>
               <div className="flex flex-col gap-2 max-h-[70vh] overflow-y-auto scroll-thin">
-                {col.slice(0, 30).map(({ j, c }) => (
+                {col.map(({ j, c }) => (
                   <button key={j.id} onClick={() => open({ type: 'job', id: j.id })} className="card p-4 text-left hover:-translate-y-0.5 transition">
                     <div className="flex items-center justify-between"><span className="text-xs font-bold num text-muted">#{j.jobNo}</span><DivisionChip id={j.divisionId} /></div>
                     <div className="font-semibold mt-1 truncate">{customerOf(db, j).name}</div>

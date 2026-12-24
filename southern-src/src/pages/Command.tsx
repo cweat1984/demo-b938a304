@@ -1,12 +1,13 @@
 import { drillRef } from '../data/drill'
 import { useCompany } from '../data/brand'
 import FixCrew, { type FixTarget } from '../components/FixCrew'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, ArrowDownRight, AlertTriangle, Siren, ChevronRight, Radio, Play, Sparkles, MonitorSmartphone } from 'lucide-react'
 import { useStore } from '../data/store'
 import { jobsOn, inScope, jobCosting, yearSeries, isLive, MONTHS, groupProfit, trailing12, customerOf, costJobs, jobConflicts } from '../data/logic'
-import { today, money, fmtLong, cn } from '../lib/util'
+import { jobCranes } from '../data/rig'
+import { today, money, fmtLong, cn, greet, dayPart, chiClock } from '../lib/util'
 import { Card, Segmented, Badge, Button, useIsMobile } from '../components/ui'
 import FleetMap from '../components/FleetMap'
 import { YearBars, CountUp, HBar } from '../components/charts'
@@ -15,9 +16,12 @@ import { useAlerts } from '../components/Notifications'
 import { useOrgLabel } from '../components/OrgFilter'
 import type * as T from '../data/types'
 import { ObservanceBanner } from '../components/Flag'
+import { FieldAlertList } from '../components/FieldAlerts'
 import { canSeeMoney } from '../data/roles'
 import { GuestRolesCard } from '../guest/GuestSwitch'
 import { guestContext } from '../guest/pass'
+import BriefVoiceButton, { useBriefSpeech } from '../components/BriefVoice'
+import { stopBriefingSpeech } from '../lib/briefVoice'
 
 export default function Command() {
   const company = useCompany()
@@ -36,14 +40,13 @@ export default function Command() {
   const units = useMemo(() => db.equipment.filter(e => inScope(e, f) && (layer === 'all' ? e.category !== 'Trailer' || e.status === 'In Transit' : layer === 'cranes' ? e.category === 'Crane' : e.category === 'Semi' || e.category === 'Pickup' || e.category === 'Trailer')), [db, f, layer])
   const active = jobsOn(db, t).filter(j => inScope(j, f))
   const cranes = db.equipment.filter(e => e.category === 'Crane' && inScope(e, f))
-  const working = cranes.filter(c => active.some(j => j.craneId === c.id)).length
+  const working = cranes.filter(c => active.some(j => jobCranes(j).includes(c.id))).length
   const util = cranes.length ? working / cranes.length : 0
   const atWork = active.reduce((s, j) => s + j.dayRate, 0)
   const ys = useMemo(() => yearSeries(db, f), [db, f])
   const yoy = (ys.ytd - ys.ytdPrev) / (ys.ytdPrev || 1)
   const health = useMemo(() => costJobs(db, f, t).map(j => ({ j, c: jobCosting(db, j) })), [db, f, t])
   const behind = health.filter(h => h.c.health === 'behind').sort((a, b) => a.c.projMargin - b.c.projMargin)
-  const hour = new Date().getHours()
   const allAlerts = useAlerts()
   const actionAlerts = allAlerts.filter(a => a.severity === 'Urgent' || a.severity === 'Action Required')
   const alerts = actionAlerts.slice(0, 5)
@@ -52,19 +55,25 @@ export default function Command() {
   const downUnits = db.equipment.filter(e => inScope(e, f) && e.status === 'Out of Service')
   const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
   const summary = [plural(active.length, 'job') + ' running', crewConflicts ? `${plural(crewConflicts, 'crew conflict')} ${crewConflicts === 1 ? 'needs' : 'need'} you` : 'crews all set', behind.length ? `${plural(behind.length, 'job')} projected to lose money` : 'every job in the black']
-  const briefingText = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}. ${summary.join(', ')}. ${util ? `${working} of ${cranes.length} cranes are working, about ${money(atWork, true)} a day at work.` : ''}${downUnits.length ? ` ${downUnits.map(u => `${u.category === 'Crane' ? 'Crane ' : ''}${u.unit}`).join(' and ')} ${downUnits.length === 1 ? 'is' : 'are'} down.` : ''} Sales are ${yoy >= 0 ? 'up' : 'down'} ${(Math.abs(yoy) * 100).toFixed(0)}% on last year.`
+  const briefingText = `${greet()}. ${summary.join(', ')}. ${util ? `${working} of ${cranes.length} cranes are working, about ${money(atWork, true)} a day at work.` : ''}${downUnits.length ? ` ${downUnits.map(u => `${u.category === 'Crane' ? 'Crane ' : ''}${u.unit}`).join(' and ')} ${downUnits.length === 1 ? 'is' : 'are'} down.` : ''} Sales are ${yoy >= 0 ? 'up' : 'down'} ${(Math.abs(yoy) * 100).toFixed(0)}% on last year.`
   const [brief, setBrief] = useState(0)
+  const [speaking, setSpeaking] = useState(false)
   const [typed, setTyped] = useState('')
   const [fly, setFly] = useState<{ c: [number, number]; z: number } | undefined>(undefined)
+  const briefIv = useRef<number | undefined>(undefined)
+  const speech = useBriefSpeech()
+  useEffect(() => () => { window.clearInterval(briefIv.current); stopBriefingSpeech() }, [])
   const playBriefing = () => {
-    setBrief(b => b + 1); setTyped('')
+    setBrief(b => b + 1); setTyped(''); setSpeaking(true)
     const okc = db.branches.find(b => b.hq) ?? db.branches[0]
     setFly({ c: [okc.lat, okc.lng], z: 9 })
     setTimeout(() => setFly({ c: [34.2, -98.6], z: 6 }), 2600)
     let i = 0
-    const iv = setInterval(() => { i += 2; setTyped(briefingText.slice(0, i)); if (i >= briefingText.length) clearInterval(iv) }, 28)
-    try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(briefingText); u.rate = 1.02; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u) } } catch { /* no voice on this device */ }
+    window.clearInterval(briefIv.current)
+    briefIv.current = window.setInterval(() => { i += 2; setTyped(briefingText.slice(0, i)); if (i >= briefingText.length) window.clearInterval(briefIv.current) }, 28)
+    speech.speak(briefingText, () => setSpeaking(false))
   }
+  const closeBriefing = () => { setBrief(0); setSpeaking(false); window.clearInterval(briefIv.current); speech.stop() }
   const rows = useMemo(() => trailing12(db, f), [db, f])
   const comparisons = useMemo(() => {
     if (cmp === 'division') return groupProfit(rows, h => h.divisionId).map(r => ({ ...r, label: db.divisions.find(d => d.id === r.key)?.name ?? r.key, color: db.divisions.find(d => d.id === r.key)?.color }))
@@ -74,7 +83,7 @@ export default function Command() {
     return groupProfit(rows, h => h.type).map(r => ({ ...r, label: r.key, color: undefined }))
   }, [rows, cmp, db])
   const maxRev = Math.max(...comparisons.map(c => c.revenue), 1)
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const hello = greet()
   const transit = units.filter(u => u.status === 'In Transit').length
   const down = db.equipment.filter(e => inScope(e, f) && e.status === 'Out of Service').length
 
@@ -83,20 +92,21 @@ export default function Command() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="label mb-2 flex items-center gap-2"><span className="size-2 rounded-full bg-ok blink" />Live · {fmtLong(t)} · {org}</div>
-          <h1 className="display text-4xl md:text-5xl font-semibold tracking-tight">{session.role === 'guest' ? `Welcome, ${session.name}` : <>{greet}{session.role === 'owner' ? '' : `, ${session.name.split(' ')[0]}`}</>}.</h1>
+          <h1 className="display text-4xl md:text-5xl font-semibold tracking-tight">{session.role === 'guest' ? `Welcome, ${session.name}` : <>{hello}{session.role === 'owner' ? '' : `, ${session.name.split(' ')[0]}`}</>}.</h1>
           <div className="mt-2 text-muted text-base md:text-lg" data-testid="command-summary">{(showMoney ? summary : summary.slice(0, 2)).map((x, i) => <span key={i}>{i ? ' · ' : ''}<button type="button" data-testid={`summary-${i}`} onClick={() => i === 0 ? open(drillRef('jobs:today')) : i === 1 ? useStore.getState().go('dispatch') : open(drillRef('jobs:behind'))} className={cn('text-left underline decoration-dotted decoration-1 underline-offset-4 decoration-current/30 hover:decoration-current', i === 1 && crewConflicts ? 'text-bad font-semibold' : i === 2 && behind.length ? 'text-warn font-semibold' : '')}>{x}</button></span>)}</div>
         </div>
-        {session.role === 'owner' && <Button variant="secondary" icon={<Play className="size-4" />} onClick={playBriefing} data-testid="briefing">Morning briefing</Button>}
+        {session.role === 'owner' && <span className="inline-flex items-center gap-1"><Button variant="secondary" icon={<Play className="size-4" />} onClick={playBriefing} data-testid="briefing">{dayPart() === 'morning' ? 'Morning' : 'Daily'} briefing</Button><BriefVoiceButton speech={speech} /></span>}
         {!guestContext() && <a href={`${location.pathname}?sync=1`} target="_blank" rel="noreferrer" className="hidden md:inline-flex items-center gap-2 h-10 px-4 rounded-full border hairline text-sm font-semibold hover:bg-surface-2" data-testid="demo-mode"><MonitorSmartphone className="size-4" />Phone + office demo</a>}
       </div>
       {session.role === 'guest' && <GuestRolesCard />}
 
       <ObservanceBanner date={t} />
+      <FieldAlertList />
       {brief > 0 && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="card p-5 flex items-start gap-4 accent-glow border-accent/40" data-testid="briefing-card">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Sparkles className="size-5" /></span>
-          <div className="flex-1 min-w-0"><div className="label mb-1">Ask {company.assistantName} · briefing</div><div className="text-lg leading-snug">{typed}<span className="blink">▍</span></div></div>
-          <button className="text-muted hover:text-ink text-sm" onClick={() => { setBrief(0); try { window.speechSynthesis?.cancel() } catch { /* */ } }}>Close</button>
+          <div className="flex-1 min-w-0"><div className="label mb-1">Ask {company.assistantName} · briefing</div><div className="text-lg leading-snug" data-testid="command-briefing-text">{typed}{speaking && <span className="blink">▍</span>}</div>{speech.loaded && speech.hasSpeech && !speech.resolved.voice && <p className="text-xs text-muted mt-1" data-testid="brief-spoken-fallback">Spoken voice isn’t available on this browser. The words stay on screen.</p>}</div>
+          <button className="text-muted hover:text-ink text-sm min-h-[44px] px-2" onClick={closeBriefing} data-testid="briefing-close">Close</button>
         </motion.div>
       )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
@@ -196,7 +206,7 @@ export type { T }
 function EarnedSoFar({ total, jobs }: { total: number; jobs: number }) {
   const [t, setT] = useState(() => Date.now())
   useEffect(() => { const i = setInterval(() => setT(Date.now()), 1000); return () => clearInterval(i) }, [])
-  const d = new Date(t); const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600
+  const h = chiClock(new Date(t)).frac
   const frac = Math.max(0, Math.min(1, (h - 6) / 11))
   return <span>{jobs} jobs running · <span className="num text-ink/80" data-testid="earned-so-far">${Math.round(total * frac).toLocaleString()}</span> earned so far</span>
 }

@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { FileText, Phone, Home, CalendarDays, FileSignature, Clock, LayoutGrid, Navigation, MapPin, Construction, Users, ChevronRight, CheckCircle2, WifiOff, Siren, Coffee, Play, Square, ClipboardCheck, Fuel, ShieldCheck, Package, HardHat, Plane, FlaskConical, Moon, Sun, LogOut, StickyNote } from 'lucide-react'
 import type * as T from '../data/types'
 import { useStore, actions } from '../data/store'
-import { byId, fullName, assignmentsFor, customerOf, siteOf, crewOn, workStatus, certBand, travelOn } from '../data/logic'
-import { today, addDays, fmtDate, dow, cn, range, fmtLong, fmtTs } from '../lib/util'
+import { byId, fullName, assignmentsFor, customerOf, siteOf, crewOn, workStatus, certBand, travelOn, overtimeByEntry } from '../data/logic'
+import { today, addDays, fmtDate, dow, cn, range, fmtLong, fmtTs, chiClock, inPayWeek, startOfWeek } from '../lib/util'
 import { Avatar, Badge, CallButton } from '../components/ui'
 import { FSheet, useNow, dur, navUrl, BigTile } from './kit'
 import { SdsLibrary } from '../components/inv/Sds'
@@ -27,7 +27,7 @@ import { PoweredBy } from '../components/PoweredBy'
 import { currentJobFor as currentJobFor3b } from '../data/certshare'
 
 type Tab = 'home' | 'schedule' | 'ticket' | 'time' | 'more'
-type SheetKey = null | 'myinfo' | 'union' | 'ticket' | 'clockout' | 'manual' | 'dvir' | 'fuel' | 'breakdown' | 'contacts' | 'certs' | 'gear' | 'jsa' | 'pto' | 'sds' | 'theme' | 'parts' | 'checkin' | 'rigging' | 'riginspect' | 'npt' | 'cards' | 'expenses' | 'pay' | 'incident' | 'crew' | 'site' | 'workorders' | { job: string; date: string }
+type SheetKey = null | 'myinfo' | 'union' | 'ticket' | 'clockout' | 'manual' | 'dvir' | 'fuel' | 'breakdown' | 'fieldalert' | 'contacts' | 'certs' | 'gear' | 'jsa' | 'pto' | 'sds' | 'theme' | 'parts' | 'checkin' | 'rigging' | 'riginspect' | 'npt' | 'cards' | 'expenses' | 'pay' | 'incident' | 'crew' | 'site' | 'workorders' | 'windsites' | { job: string; date: string } | { manual: true; repeat?: boolean }
 
 /** field fixes (N-B2): tickets/NPT only go on today's dispatched job — never a future one. */
 function NoJobToday({ phone, name, what }: { phone: string; name: string; what: string }) {
@@ -62,6 +62,11 @@ import MyUnionHistory from '../portal/MyUnionHistory'
 import Expenses from '../launch2/Expenses'
 import { Anchor, CreditCard, Wallet, Receipt, Hourglass } from 'lucide-react'
 import { MyPay, IncidentForm, MyCrew, CrewUpdates } from './FieldExtras'
+import { FieldAlertForm } from './FieldAlertForm'
+import { CertTimeBanner, useCertAck } from './CertTimeBanner'
+import { SiteNeedChips } from '../components/SiteNeedChips'
+import { WindSitesLookup } from '../components/WindSitesLookup'
+import { lastLoggedEntry } from '../data/fieldOps'
 import JobRig from '../components/JobRig'
 import { jobCranes, hoursOf, fmtHours, sharedOn } from '../data/rig'
 import { PhotoThumb } from '../lib/photos'
@@ -85,11 +90,15 @@ export default function FieldApp() {
       return
     }
     const id = pushOverlay(() => {
-      tabIds.current.pop()
-      tabHist.current.pop()
-      const prev = tabHist.current[tabHist.current.length - 1] ?? 'home'
+      tabIds.current = tabIds.current.filter(x => x !== id)
+      const i = tabHist.current.lastIndexOf(k)
+      if (i > 0) tabHist.current.splice(i, 1)
       if (!tabHist.current.length) tabHist.current = ['home']
-      setTabRaw(prev)
+      setTabRaw(tabHist.current[tabHist.current.length - 1] ?? 'home')
+    }, () => {
+      if (!tabIds.current.includes(id)) tabIds.current.push(id)
+      if (tabHist.current[tabHist.current.length - 1] !== k) tabHist.current.push(k)
+      setTabRaw(k)
     })
     tabIds.current.push(id)
     tabHist.current.push(k)
@@ -104,10 +113,11 @@ export default function FieldApp() {
   // "What do you need to do?" bar → open the exact sheet or tab on the phone
   const intent = useGapA(s => s.intent)
   useEffect(() => { if (intent?.kind !== 'field-sheet') return; const k = intent.sheet; useGapA.setState({ intent: null }); if (k.startsWith('tab:')) setTab(k.slice(4) as Tab); else setSheet(k as SheetKey) }, [intent])
+  useEffect(() => { const h = () => setSheet('certs'); window.addEventListener('sc-open-certs', h); return () => window.removeEventListener('sc-open-certs', h) }, [])
   const app = (
     <div className="relative h-full w-full bg-bg flex flex-col overflow-hidden" data-testid="field-app">
       <header className="px-5 pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))] pt-[max(env(safe-area-inset-top),14px)] pb-3 flex items-center gap-3 landscape-short:pt-2 landscape-short:pb-1.5">
-        <button onClick={() => setSheet('myinfo')} aria-label="My Info" data-testid="field-avatar" className="rounded-full press"><Avatar name={fullName(me)} size={40} /></button>
+        <button onClick={() => setSheet('myinfo')} aria-label="My Info" data-testid="field-avatar" className="rounded-full press min-h-[44px] min-w-[44px] grid place-items-center"><Avatar name={fullName(me)} size={40} /></button>
         <div className="flex-1 min-w-0"><div className="text-xs text-muted">{fmtLong(today())}</div><div className="font-semibold truncate">Hi, {me.first}</div></div>
         {guest ? <GuestSwitchChip /> : <a href={`tel:${dispatch.phone.replace(/[^0-9+]/g, '')}`} className="inline-flex items-center gap-2 rounded-full bg-ok-solid text-white font-semibold h-11 px-4 shadow-lg shadow-ok/20 active:scale-95 transition" data-testid="call-dispatch"><Phone className="size-4" />Dispatch</a>}
       </header>
@@ -134,10 +144,12 @@ export default function FieldApp() {
       <FSheet open={sheet === 'union'} onClose={close} title="My union history" tall>{sheet === 'union' && <MyUnionHistory empId={me.id} mine />}</FSheet>
       <FSheet open={sheet === 'ticket'} onClose={close} title="Job ticket" tall taps>{todayAsg && current ? <TicketFlow onDone={close} /> : <NoJobToday phone={dispatch.phone} name={me.first} what="a ticket" />}</FSheet>
       <FSheet open={sheet === 'clockout'} onClose={close} title="Clock out"><ClockOutForm onDone={close} /></FSheet>
-      <FSheet open={sheet === 'manual'} onClose={close} title="Add time"><ManualTime onDone={close} /></FSheet>
+      <FSheet open={sheet === 'manual' || (typeof sheet === 'object' && !!sheet && 'manual' in sheet)} onClose={close} title="Add time"><ManualTime onDone={close} repeat={typeof sheet === 'object' && !!sheet && 'repeat' in sheet && !!sheet.repeat} /></FSheet>
       <FSheet taps open={sheet === 'dvir'} onClose={close} title="Pre-trip inspection" tall><DvirForm onDone={close} /></FSheet>
       <FSheet open={sheet === 'fuel'} onClose={close} title="Log fuel"><FuelForm onDone={close} /></FSheet>
       <FSheet taps open={sheet === 'breakdown'} onClose={close} title={<span className="text-bad inline-flex items-center gap-2"><Siren className="size-5" />Breakdown</span>} tall><BreakdownForm onDone={close} /></FSheet>
+      <FSheet taps open={sheet === 'fieldalert'} onClose={close} title={<span className="text-bad inline-flex items-center gap-2"><Siren className="size-5" />Breakdown / Incident</span>} tall><FieldAlertForm onDone={close} /></FSheet>
+      <FSheet open={sheet === 'windsites'} onClose={close} title="Wind sites & directions" tall><WindSitesLookup field /></FSheet>
       <FSheet open={sheet === 'contacts'} onClose={close} title="Call the office"><ContactsList /></FSheet>
       <FSheet open={sheet === 'certs'} onClose={close} title="My certifications" tall><CertList /></FSheet>
       <FSheet open={sheet === 'gear'} onClose={close} title="My gear"><GearList /></FSheet>
@@ -157,7 +169,7 @@ export default function FieldApp() {
       <FSheet open={sheet === 'crew'} onClose={close} title="My crew" tall><MyCrew /></FSheet>
       <FSheet open={sheet === 'checkin'} onClose={close} title="Check in load" tall><FieldCheckIn onDone={close} /></FSheet>
       <FSheet open={sheet === 'parts'} onClose={close} title="Request parts" tall><div className="pb-8 flex flex-col gap-5"><RequestForm from="Field" big onDone={close} /><div><div className="label mb-2">My requests</div><MyRequestsField /></div></div></FSheet>
-      <FSheet open={typeof sheet === 'object' && !!sheet} onClose={close} title="Dispatch" tall>{typeof sheet === 'object' && sheet && <JobDetail jobId={sheet.job} date={sheet.date} />}</FSheet>
+      <FSheet open={typeof sheet === 'object' && !!sheet && 'job' in sheet} onClose={close} title="Dispatch" tall>{typeof sheet === 'object' && sheet && 'job' in sheet && <JobDetail jobId={sheet.job} date={sheet.date} />}</FSheet>
     </div>
   )
   // dive3: "Large" demo mode (state above) — same phone layout, 25% bigger, for a projector
@@ -194,6 +206,7 @@ function JobHero({ job, date, noCrew }: { job: T.Job; date: string; noCrew?: boo
           <CallButton phone={cust.phone} label="Call" size="md" className="rounded-full h-10 px-4 gap-1.5" />
         </div>
         {job.notes && <div className="flex gap-2 text-sm text-muted"><StickyNote className="size-4 shrink-0 mt-0.5" />{job.notes}</div>}
+        <SiteNeedChips compact requiredCerts={job.requiredCerts} extraEquipment={job.extraEquipment} />
       </div>
       <JobRig job={job} readOnly compact />
       {job.docs.some(d => d.kind === 'Lift Plan' || d.kind === 'Site Map' || d.kind === 'Permit') && (
@@ -212,7 +225,7 @@ function CrewCard({ crew }: { crew: { a: T.Assignment; e: T.Employee }[] }) {
   return (
       <div className="rounded-[28px] bg-surface p-4">
         <div className="text-xs font-semibold text-muted mb-2 flex items-center gap-1.5"><Users className="size-3.5" />Crew · {crew.length}</div>
-        <div className="flex flex-col">{crew.map(({ a, e }) => <div key={a.id} className="flex items-center gap-3 py-2"><Avatar name={fullName(e)} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{fullName(e)}</div><div className="text-xs text-muted">{a.position}</div></div><a href={`tel:${e.phone.replace(/[^0-9]/g, '')}`} className="grid size-10 place-items-center rounded-full bg-ok/15 text-ok" aria-label={`Call ${e.first}`}><Phone className="size-4" /></a></div>)}</div>
+        <div className="flex flex-col">{crew.map(({ a, e }) => <div key={a.id} className="flex items-center gap-3 py-2"><Avatar name={fullName(e)} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{fullName(e)}</div><div className="text-xs text-muted">{a.position}</div></div><a href={`tel:${e.phone.replace(/[^0-9]/g, '')}`} className="grid size-11 place-items-center rounded-full bg-ok/15 text-ok" aria-label={`Call ${e.first}`}><Phone className="size-4" /></a></div>)}</div>
       </div>
   )
 }
@@ -224,7 +237,7 @@ function HomeTab({ open, go }: { open: (s: SheetKey) => void; go: (t: Tab) => vo
   const next = upcoming.filter(u => u.a && u.date > today()).slice(0, 4)
   const onClockH = clock ? (now - new Date(clock.inAt).getTime()) / 3600000 : 0
   // Time-aware: start of day the big card is Clock in; after ~2 pm or 6 h on the clock it's the customer signature
-  const sigFirst = !!todayAsg && !ticket?.signedAt && (onClockH >= 6 || new Date(now).getHours() >= 14)
+  const sigFirst = !!todayAsg && !ticket?.signedAt && (onClockH >= 6 || chiClock(new Date(now)).hour >= 14)
   const sigCard = todayAsg && current && (
         <button onClick={() => open('ticket')} className={cn('rounded-[28px] p-5 flex items-center gap-4 text-left active:scale-[0.99] transition', ticket?.status === 'Signed' || ticket?.status === 'Submitted' || ticket?.status === 'Reviewed' ? 'bg-ok/12' : 'bg-accent text-accent-ink')} data-testid="ticket-cta">
           <span className={cn('grid size-12 place-items-center rounded-2xl', ticket?.signedAt ? 'bg-ok-solid text-white' : 'bg-black/15')}>{ticket?.signedAt ? <CheckCircle2 className="size-6" /> : <FileSignature className="size-6" />}</span>
@@ -257,6 +270,11 @@ function HomeTab({ open, go }: { open: (s: SheetKey) => void; go: (t: Tab) => vo
       <RoleBriefing role="field" compact onItem={to => { if ('fieldJob' in to) { open({ job: to.fieldJob, date: to.date }); return true } if ('page' in to && to.page === 'field') { go('time'); return true } if ('ref' in to && to.ref.type === 'equipment') return true; return false }} />
       {current ? <JobHero noCrew job={current} date={todayAsg ? today() : upcoming.find(u => u.a)!.date} /> : <div className="rounded-[28px] bg-surface p-6 text-center"><div className="display text-2xl font-semibold">No job today</div><div className="text-muted mt-1">{workStatus(db, me.id, today())} — check with Dispatch.</div></div>}
       {sigFirst ? <>{sigCard}{timeCard}</> : <>{timeCard}{sigCard}</>}
+      <button onClick={() => open('fieldalert')} data-testid="field-alert-trigger" className="rounded-[28px] bg-bad/12 text-bad p-5 flex items-center gap-4 text-left min-h-[56px] active:scale-[0.99] transition">
+        <span className="grid size-12 place-items-center rounded-2xl bg-bad-solid text-white"><Siren className="size-6" /></span>
+        <span className="flex-1"><span className="block font-semibold text-lg leading-tight">Breakdown / Incident</span><span className="block text-sm opacity-80">One tap to Dispatch & Shop</span></span>
+        <ChevronRight className="size-5 opacity-60" />
+      </button>
       <button onClick={() => open('sds')} data-testid="tile-sds" className="rounded-3xl bg-surface p-4 flex items-center gap-4 text-left press"><span className="size-12 rounded-2xl bg-warn/15 text-warn grid place-items-center"><FlaskConical className="size-6" /></span><span className="flex-1"><span className="block font-semibold text-lg">Safety Sheets</span><span className="block text-xs text-muted">Search or scan any chemical · works with no signal</span></span><ChevronRight className="size-5 text-faint" /></button>
       {current && <CrewCard crew={crewOn(db, current.id, todayAsg ? today() : upcoming.find(u => u.a)!.date).map(a => ({ a, e: byId(db.employees, a.employeeId)! }))} />}
       {next.length > 0 && <div>
@@ -319,11 +337,18 @@ function TimeTab({ open }: { open: (s: SheetKey) => void }) {
   const { db, me, clock, current, todayAsg } = useMe()
   const now = useNow(1000)
   const onClockMs = clock ? now - new Date(clock.inAt).getTime() - clock.breakMin * 60000 - (clock.breakStart ? now - new Date(clock.breakStart).getTime() : 0) : 0
-  const week = db.time.filter(t => t.employeeId === me.id && t.date >= addDays(today(), -6)).sort((a, b) => b.date.localeCompare(a.date))
+  const slices = useMemo(() => overtimeByEntry(db), [db])
+  const day = today()
+  const weekStart = startOfWeek(day)
+  const week = db.time.filter(t => t.employeeId === me.id && inPayWeek(t.date, day)).sort((a, b) => b.date.localeCompare(a.date))
   const total = week.reduce((s, t) => s + t.hours, 0)
+  const prev = lastLoggedEntry(db.time, me.id, day)
+  const { blocked } = useCertAck()
   return (
     <div className="flex flex-col gap-4">
       <div className="display text-3xl font-semibold">Time</div>
+      <CertTimeBanner onCerts={() => open('certs')} />
+      {prev && <button type="button" data-testid="repeat-yesterday" onClick={() => open({ manual: true, repeat: true })} className="self-start min-h-[44px] px-4 rounded-full bg-surface-2 font-semibold text-sm">Repeat yesterday</button>}
       <FieldReconCard empId={me.id} />
       <div className="rounded-[28px] bg-surface p-6 flex flex-col items-center gap-5">
         <div className={cn('grid size-48 place-items-center rounded-full border-[10px]', clock ? (clock.breakStart ? 'border-warn' : 'border-ok') : 'border-surface-3')}>
@@ -334,13 +359,14 @@ function TimeTab({ open }: { open: (s: SheetKey) => void }) {
         ) : (
           <div className="grid grid-cols-2 gap-3 w-full">
             <button onClick={() => actions.toggleBreak(me.id)} className="h-16 rounded-2xl bg-surface-2 font-semibold inline-flex items-center justify-center gap-2"><Coffee className="size-5" />{clock.breakStart ? 'End break' : 'Break'}</button>
-            <button onClick={() => { if (Date.now() - lastClockTap < 700) return; open('clockout') }} className="h-16 rounded-2xl bg-bad-solid text-white font-semibold inline-flex items-center justify-center gap-2" data-testid="clock-out"><Square className="size-5" />Clock out</button>
+            <button onClick={() => { if (Date.now() - lastClockTap < 700) return; if (blocked) { toast.error('Acknowledge the certification warning first'); return } open('clockout') }} className="h-16 rounded-2xl bg-bad-solid text-white font-semibold inline-flex items-center justify-center gap-2" data-testid="clock-out"><Square className="size-5" />Clock out</button>
           </div>
         )}
         {clock?.jobId && <div className="text-xs text-muted">Hours post to Job #{byId(db.jobs, clock.jobId)?.jobNo} automatically</div>}
       </div>
-      <div className="flex items-center justify-between px-1"><div className="font-semibold">Last 7 days · <span className="num">{total.toFixed(1)}h</span></div><button onClick={() => open('manual')} className="text-sm text-accent font-semibold">+ Add time</button></div>
-      {week.map(t => <div key={t.id} className="rounded-3xl bg-surface p-4 flex items-center gap-3"><div className="w-12 text-center"><div className="text-[11px] font-bold text-muted uppercase">{dow(t.date)}</div><div className="font-semibold num">{t.date.slice(8)}</div></div><div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{t.activity}{t.jobId ? ` · #${byId(db.jobs, t.jobId)?.jobNo}` : ''}</div><div className="text-xs text-muted">{t.start}–{t.end}{t.perDiems.length ? ` · ${t.perDiems.join(', ')}` : ''}</div></div><div className="text-right"><div className="font-semibold num">{t.hours}h</div><div className={cn('text-[10px] font-bold', t.status === 'Flagged' ? 'text-bad' : t.status === 'Approved' || t.status === 'Exported' ? 'text-ok' : 'text-muted')}>{t.status}</div></div></div>)}
+      <div className="flex items-center justify-between gap-3 px-1"><div className="font-semibold" data-testid="field-time-range">This week · {fmtDate(weekStart)} – today · <span className="num">{total.toFixed(1)}h</span></div><button onClick={() => open('manual')} className="shrink-0 min-h-[44px] text-sm text-accent font-semibold">+ Add time</button></div>
+      {!week.length && <div className="rounded-3xl bg-surface p-4 text-sm text-muted">No time yet this week.</div>}
+      {week.map(t => { const sp = slices.get(t.id); const prem = [sp && sp.ot > 0.05 ? `${sp.ot.toFixed(1)} OT` : '', sp && sp.dt > 0.05 ? `${sp.dt.toFixed(1)} DT` : ''].filter(Boolean).join(' · '); return <div key={t.id} className="rounded-3xl bg-surface p-4 flex items-center gap-3"><div className="w-12 text-center"><div className="text-[11px] font-bold text-muted uppercase">{dow(t.date)}</div><div className="font-semibold num">{t.date.slice(8)}</div></div><div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{t.activity}{t.jobId ? ` · #${byId(db.jobs, t.jobId)?.jobNo}` : ''}</div><div className="text-xs text-muted">{t.start}–{t.end}{t.perDiems.length ? ` · ${t.perDiems.join(', ')}` : ''}</div></div><div className="text-right"><div className="font-semibold num">{t.hours}h</div>{prem && <div className="text-[10px] font-bold text-warn" data-testid="field-time-ot">{prem}</div>}<div className={cn('text-[10px] font-bold', t.status === 'Flagged' ? 'text-bad' : t.status === 'Approved' || t.status === 'Exported' ? 'text-ok' : 'text-muted')}>{t.status}</div></div></div> })}
     </div>
   )
 }
@@ -357,7 +383,8 @@ function MoreTab({ open }: { open: (s: SheetKey) => void }) {
         <BigTile icon={<Container className="size-5" />} label="Check in load" sub="Crane move delivery · GPS + photo" onClick={() => open('checkin')} testid="tile-checkin" />
         <BigTile icon={<UserCircle className="size-5" />} label="My Info" sub="Contacts, address, sizes" onClick={() => open('myinfo')} testid="tile-myinfo" />
         <BigTile icon={<HardHat className="size-5" />} label="My union hours" sub="Hours & fringe by local" onClick={() => open('union')} testid="tile-union" />
-        <BigTile icon={<Siren className="size-5" />} label="Breakdown / Emergency" sub="Tells Shop & Dispatch" tone="bad" onClick={() => open('breakdown')} testid="tile-breakdown" />
+        <BigTile icon={<Siren className="size-5" />} label="Breakdown / Incident" sub="Tells Shop & Dispatch" tone="bad" onClick={() => open('fieldalert')} testid="tile-breakdown" />
+        <BigTile icon={<MapPin className="size-5" />} label="Wind sites" sub="Search farms · directions" onClick={() => open('windsites')} testid="tile-windsites" />
         <BigTile icon={<Siren className="size-5" />} label="Injury / near miss" sub="Tells Safety & your super" tone="bad" onClick={() => open('incident')} testid="tile-incident" />
         <BigTile icon={<Wallet className="size-5" />} label="My pay" sub="This week, stubs, W-2" onClick={() => open('pay')} testid="tile-pay" />
         <BigTile icon={<Receipt className="size-5" />} label="Turn in a receipt" sub="Snap it · charges the job" onClick={() => open('expenses')} testid="tile-receipt" />
@@ -377,6 +404,7 @@ function MoreTab({ open }: { open: (s: SheetKey) => void }) {
         <BigTile icon={<CalendarDays className="size-5" />} label="Time off" sub="Request PTO" onClick={() => open('pto')} />
         <BigTile icon={<FlaskConical className="size-5" />} label="Safety Sheets" sub="Works offline" onClick={() => open('sds')} />
         <BigTile icon={prefs.mode === 'light' ? <Moon className="size-5" /> : <Sun className="size-5" />} label="Theme" sub="Truck paint jobs" onClick={() => open('theme')} />
+        <BigTile icon={<Sun className="size-5" />} label="Text size" sub={prefs.fontSize === 'L' || prefs.fontSize === 'XL' ? 'Large' : 'Standard'} onClick={() => useStore.getState().setPrefs({ fontSize: prefs.fontSize === 'L' || prefs.fontSize === 'XL' ? 'M' : 'XL' })} testid="tile-textsize" />
       </div>
       {useStore.getState().session?.role === 'guest' ? <button onClick={openGuestSwitch} data-testid="field-guest-switch" className="rounded-3xl bg-accent text-accent-ink p-4 flex items-center gap-3 font-semibold"><LogOut className="size-5" />Switch role</button> : <button onClick={() => useStore.getState().signOut()} className="rounded-3xl bg-surface p-4 flex items-center gap-3 text-muted font-semibold"><LogOut className="size-5" />Sign out · {fullName(me)}</button>}
       <div className="flex justify-center pt-2 pb-4" data-testid="field-powered"><PoweredBy size={13} /></div>

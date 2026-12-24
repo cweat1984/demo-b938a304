@@ -16,7 +16,7 @@ import UndoBar from '../components/UndoBar'
 import { useStore } from '../data/store'
 import { PAGES, roleDef, GATED_PAGES, type PageKey } from '../data/roles'
 import { ICONS } from '../components/icons'
-import { Avatar, Sheet, DemoTag } from '../components/ui'
+import { Avatar, Sheet, DemoTag, HScroll } from '../components/ui'
 import { cn } from '../lib/util'
 import { Logo } from './Splash'
 import { FlagMark } from '../components/Flag'
@@ -170,6 +170,14 @@ export default function Shell() {
   const myTabs = useNavPrefs(st => st.tabs[uKey])
   const mobileTabs = (myTabs ?? defaultTabs).map(k => nav.find(p => p.key === k)).filter(Boolean) as typeof nav
   useEffect(() => { useNavPrefs.getState().visit(uKey, page) }, [uKey, page])
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('[data-testid=hub-tabs] [aria-current=page]')
+    const scroller = el?.parentElement
+    if (!el || !scroller) return
+    const er = el.getBoundingClientRect(), sr = scroller.getBoundingClientRect()
+    if (er.left < sr.left) scroller.scrollLeft -= sr.left - er.left + 8
+    else if (er.right > sr.right) scroller.scrollLeft += er.right - sr.right + 8
+  }, [page])
 
   return (
     <div className="min-h-full flex overflow-x-clip">
@@ -212,10 +220,10 @@ export default function Shell() {
         {/* top bar */}
         <header className="sticky top-0 z-40 h-[calc(4rem+env(safe-area-inset-top))] landscape-short:h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center gap-2 sm:gap-3 px-3 md:px-6 pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] border-b hairline bg-bg/80 backdrop-blur-xl">
           {page !== rd.home
-            ? <button className="lg:hidden shrink-0 -ml-1 size-10 grid place-items-center rounded-full active:bg-surface-2" data-testid="page-back" aria-label="Back" onClick={() => useStore.getState().pageBack()}><ChevronLeft className="size-7" /></button>
+            ? <button className="lg:hidden shrink-0 -ml-1 size-[44px] grid place-items-center rounded-full active:bg-surface-2" data-testid="page-back" aria-label="Back" onClick={() => useStore.getState().pageBack()}><ChevronLeft className="size-7" /></button>
             : <button className="lg:hidden shrink-0 h-[44px] w-[44px] grid place-items-center -ml-2 rounded-xl" onClick={() => setMore(true)} aria-label="Menu" data-testid="hamburger"><Menu className="size-6" /></button>}
           <div className="lg:hidden shrink-0 hidden min-[420px]:block"><Logo size={28} /></div>
-          <button onClick={() => setUI({ cmdOpen: true })} data-testid="ask" aria-label={`Ask ${company.assistantName} or search`} className="flex-1 min-w-0 max-w-xl flex items-center gap-3 h-10 px-3 sm:px-4 rounded-full bg-surface-2 border hairline text-muted hover:text-ink hover:border-faint/40 transition text-sm">
+          <button onClick={() => setUI({ cmdOpen: true })} data-testid="ask" aria-label={`Ask ${company.assistantName} or search`} className="flex-1 min-w-0 max-w-xl flex items-center gap-3 h-[44px] lg:h-10 px-3 sm:px-4 rounded-full bg-surface-2 border hairline text-muted hover:text-ink hover:border-faint/40 transition text-sm">
             <Sparkles className="size-4 text-accent" />
             <span className="truncate hidden sm:inline">Ask {company.assistantName} — “{company.modules.craneRigging ? 'which cranes are free Thursday?' : 'what equipment is free Thursday?'}”</span>
             <span className="truncate sm:hidden">Ask or search</span>
@@ -225,16 +233,16 @@ export default function Shell() {
           <GuestSwitchChip />
           <div className="flex-1 hidden md:block" />
           {session.role !== 'guest' && <OrgFilter />}
-          {!online && <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-warn"><WifiOff className="size-4" />Offline — changes saved on device</span>}
+          {!online && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warn"><WifiOff className="size-4" />Offline — changes saved on device</span>}
           <SyncChip />
           {rd.emergency && (
-            <button onClick={() => setUI({ breakdownOpen: true })} aria-label="Emergency" className="shrink-0 inline-flex items-center gap-2 h-10 px-3 md:px-4 rounded-full bg-bad-solid text-white text-sm font-semibold hover:brightness-110 shadow-[0_8px_24px_-10px_#ef4444]" data-testid="emergency">
+            <button onClick={() => setUI({ breakdownOpen: true })} aria-label="Emergency" className="shrink-0 inline-flex items-center justify-center gap-2 h-[44px] min-w-[44px] lg:h-10 lg:min-w-0 px-3 md:px-4 rounded-full bg-bad-solid text-white text-sm font-semibold hover:brightness-110 shadow-[0_8px_24px_-10px_#ef4444]" data-testid="emergency">
               <Siren className="size-4" /><span className="hidden md:inline">Emergency</span>
             </button>
           )}
           <PresentBtn />
           <UndoBar />
-          <button onClick={() => setBell(true)} className="relative shrink-0 grid size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Notifications" data-testid="bell">
+          <button onClick={() => setBell(true)} className="relative shrink-0 grid size-[44px] lg:size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Notifications" data-testid="bell">
             <Bell className="size-5" />
             {unread > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-bad text-[10px] font-bold text-white grid place-items-center num">{unread}</span>}
           </button>
@@ -244,9 +252,9 @@ export default function Shell() {
           <AnimatePresence mode="wait">
             <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
               {hub && hub.items.length > 1 && (
-                <div className="max-w-[1500px] mx-auto -mt-2 mb-5 flex gap-1 overflow-x-auto no-scrollbar" data-testid="hub-tabs">
-                  {hub.items.map(p => <button key={p.key} title={termTip(p.label)} onClick={() => go(p.key)} className={cn('hub-tab shrink-0 rounded-full px-3.5 h-9 text-sm font-semibold transition', p.key === page ? 'bg-surface-3 text-ink border hairline' : 'text-muted hover:text-ink hover:bg-surface-2')}>{p.label}</button>)}
-                </div>
+                <HScroll testId="hub-tabs" className="w-full max-w-[1500px] mx-auto -mt-2 mb-5 flex gap-1 overflow-x-auto no-scrollbar">
+                  {hub.items.map(p => <button key={p.key} title={termTip(p.label)} onClick={() => go(p.key)} aria-current={p.key === page ? 'page' : undefined} className={cn('hub-tab shrink-0 rounded-full px-3.5 h-9 text-sm font-semibold transition', p.key === page ? 'bg-surface-3 text-ink border hairline' : 'text-muted hover:text-ink hover:bg-surface-2')}>{p.label}</button>)}
+                </HScroll>
               )}
               {/* work-surface homes (dispatch board, timecards, AR…): ask bar + shortcuts share one row on desktop so the work starts higher */}
               {/* dive3 dispatch M12: on phones the dispatch board comes first; ask bar, shortcuts and briefing follow it */}

@@ -23,6 +23,7 @@ import { OutsideTag } from '../components/OutsideCranes'
 import { outsideOn, vendorOf, outsidePhase, sharedOn, hoursOf, fmtHours, jobCranes, phaseOn, plansOf, craneDay, fmtDown, PHASE_LABEL, firstClash, type RigPhase } from '../data/rig'
 import { PhaseBadge } from '../components/JobRig'
 import { BoardExtras } from '../components/JobExtras'
+import { FieldAlertList } from '../components/FieldAlerts'
 
 type DragData = { empId: string; fromJobId?: string; position?: T.CrewPosition }
 
@@ -58,11 +59,14 @@ export default function Dispatch() {
     }
     const from = d.fromJobId ? byId(db.jobs, d.fromJobId) : undefined
     const other = !from ? db.assignments.find(a => a.employeeId === e.id && a.date === date && a.jobId !== job.id) : undefined
+    const later = !from ? db.assignments.find(a => a.employeeId === e.id && a.date > date && a.date <= job.endDate && a.jobId !== job.id) : undefined
     const removing = from ?? (other ? byId(db.jobs, other.jobId) : undefined)
+    const laterJob = later ? byId(db.jobs, later.jobId) : undefined
     const r = await confirmChoice(
       removing ? `Move ${fullName(e)}?` : `Assign ${fullName(e)} as ${pos}?`,
       <div className="flex flex-col gap-2">
         {removing && <div>This removes {e.first} from <b className="text-ink">Job #{removing.jobNo} · {customerOf(db, removing).name}</b>. Dispatch must confirm.</div>}
+        {laterJob && <div>Already on Job #{laterJob.jobNo} on {fmtDate(later!.date)}. Rest of job leaves that day alone.</div>}
         <div>To <b className="text-ink">Job #{job.jobNo} · {customerOf(db, job).name}</b> ({siteOf(db, job).city}).</div>
         {(() => { const b = byId(db.branches, e.branchId); const st = siteOf(db, job); if (!b) return null; const mi = Math.round(distMiles([b.lat, b.lng], [st.lat, st.lng]) * 1.2); return <div className={cn('rounded-xl px-3 py-2 text-xs', mi > 75 ? 'bg-warn/10 text-warn' : 'bg-surface-2 text-muted')}>Home branch {b.code} · {mi} mi to site{mi > 150 ? ' · needs Hotel per diem + travel day' : mi > 75 ? ' · Hotel per diem' : mi > 40 ? ' · daily truck' : ' · local'}</div> })()}
         {el.warns.map(w => <div key={w} className="text-warn">⚠ {w}</div>)}
@@ -105,6 +109,7 @@ export default function Dispatch() {
       <div className="flex gap-5 max-w-[1700px] mx-auto">
         <div className="flex-1 min-w-0 flex flex-col gap-5">
           <PendingCalloffs />
+          <FieldAlertList compact />
           <div className="flex flex-wrap items-center gap-3">
             <div className="mr-auto">
               <div className="label">Dispatch board</div>
@@ -129,7 +134,7 @@ export default function Dispatch() {
             {date !== today() && <Button size="sm" variant="ghost" onClick={() => setDate(today())}>Today</Button>}
             <div className="ml-auto flex items-center gap-2">
               <Segmented size="sm" value={compact ? 'compact' : 'cards'} onChange={v => setCompact(v === 'compact')} options={[{ value: 'cards', label: 'Cards' }, { value: 'compact', label: 'Compact' }]} />
-              <button onClick={() => setOnlyIssues(!onlyIssues)} className={cn('rounded-full px-3 py-1.5 text-sm font-semibold inline-flex items-center gap-1.5 border transition', onlyIssues ? 'bg-bad-solid text-white border-transparent' : issueCount ? 'border-bad/40 text-bad bg-bad/10' : 'border-ok/40 text-ok bg-ok/10')} data-testid="issues-toggle">
+              <button onClick={() => setOnlyIssues(!onlyIssues)} className={cn('rounded-full px-3 py-1.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 border transition', onlyIssues ? 'bg-bad-solid text-white border-transparent' : issueCount ? 'border-bad/40 text-bad bg-bad/10' : 'border-ok/40 text-ok bg-ok/10')} data-testid="issues-toggle">
                 {issueCount ? <AlertTriangle className="size-4" /> : <Check className="size-4" />}{issueCount ? `${issueCount} conflict${issueCount > 1 ? 's' : ''}` : 'No conflicts'}{gaps ? ` · ${gaps} gap${gaps > 1 ? 's' : ''}` : ''}
               </button>
               <button className="btn-icon hidden xl:inline-flex" onClick={() => setRail(!rail)} aria-label="Toggle pool">{rail ? <PanelRightClose className="size-5" /> : <PanelRightOpen className="size-5" />}</button>
@@ -206,7 +211,7 @@ function JobCard({ job, date, conflicts, onOpen, onRemove, onCrane, dragging, on
 function OpenSlot({ jobId, position, onPick }: { jobId: string; position: T.CrewPosition; onPick: () => void }) {
   const uid = useId()
   const { setNodeRef, isOver } = useDroppable({ id: `slot:${jobId}:${position}:${uid}`, data: { jobId, position } })
-  return <button type="button" data-testid="open-slot" onClick={onPick} ref={setNodeRef as never} className={cn('text-left rounded-xl border border-dashed px-2.5 py-2 text-xs font-semibold transition', isOver ? 'border-accent bg-accent/10 text-accent' : 'border-warn/50 text-warn bg-warn/5')}>+ {position}</button>
+  return <button type="button" data-testid="open-slot" onClick={onPick} ref={setNodeRef as never} className={cn('text-left rounded-xl border border-dashed px-2.5 py-2 min-h-[44px] text-xs font-semibold transition', isOver ? 'border-accent bg-accent/10 text-accent' : 'border-warn/50 text-warn bg-warn/5')}>+ {position}</button>
 }
 
 function PersonChip({ empId, fromJobId, position, source, bad, onRemove, overlay, sub }: { empId: string; fromJobId?: string; position?: T.CrewPosition; source?: T.Assignment['source']; bad?: boolean; onRemove?: () => void; overlay?: boolean; sub?: string }) {
@@ -222,7 +227,7 @@ function PersonChip({ empId, fromJobId, position, source, bad, onRemove, overlay
         <span className="block text-xs font-semibold truncate">{e.first} {e.last[0]}.{source === 'Crane crew' && <Construction className="inline size-3 ml-1 text-muted" />}</span>
         <span className="block text-[10px] text-muted truncate">{sub ?? position ?? e.craft}{e.hallHand ? ' · Hall' : ''}</span>
       </span>
-      {onRemove && <button onPointerDown={ev => ev.stopPropagation()} onClick={ev => { ev.stopPropagation(); onRemove() }} className="opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 pointer-coarse:size-9 pointer-coarse:-my-1.5 pointer-coarse:-mr-1.5 size-5 grid place-items-center rounded-full hover:bg-bad/20 text-muted hover:text-bad transition" aria-label={`Remove ${e.first}`}><X className="size-3" /></button>}
+      {onRemove && <button onPointerDown={ev => ev.stopPropagation()} onClick={ev => { ev.stopPropagation(); onRemove() }} className="opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 max-[1100px]:opacity-100 max-[1100px]:size-[44px] max-[1100px]:-my-1.5 max-[1100px]:-mr-1.5 size-5 grid place-items-center rounded-full hover:bg-bad/20 text-muted hover:text-bad transition" aria-label={`Remove ${e.first}`}><X className="size-3" /></button>}
     </div>
   )
 }
@@ -307,6 +312,7 @@ function CranePicker({ job, date, onClose }: { job: T.Job | null; date: string; 
     // dive3 dispatch m9: ONE question for all of the crane's permanent crew who are busy elsewhere
     const busy: { e: T.Employee; a: T.Assignment }[] = []
     for (const e of home) {
+      if (e.ssHold) continue // same rule as assign: a hold stays off the board
       const elsewhere = db.assignments.find(a => a.employeeId === e.id && a.date === date && a.jobId !== job.id)
       if (!elsewhere) decisions.push({ empId: e.id, position: defaultPosition(e), decision: 'move' }); else busy.push({ e, a: elsewhere })
     }
@@ -403,7 +409,7 @@ function MoreCranes({ job }: { job: T.Job }) {
   const extra = jobCranes(job).filter(c => c !== job.craneId)
   if (!extra.length) return null
   return <div className="mt-1.5" data-testid="more-cranes">
-    <span role="button" tabIndex={0} data-testid="more-cranes-toggle" onClick={e => { e.stopPropagation(); setShow(!show) }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); setShow(!show) } }} className="inline-flex items-center h-7 pointer-coarse:h-[44px] px-2.5 rounded-full bg-surface-2 text-xs font-semibold cursor-pointer">+{extra.length} crane{extra.length > 1 ? 's' : ''} {show ? '▴' : '▾'}</span>
+    <span role="button" tabIndex={0} data-testid="more-cranes-toggle" onClick={e => { e.stopPropagation(); setShow(!show) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setShow(!show) } }} className="inline-flex items-center h-7 pointer-coarse:h-[44px] px-2.5 rounded-full bg-surface-2 text-xs font-semibold cursor-pointer">+{extra.length} crane{extra.length > 1 ? 's' : ''} {show ? '▴' : '▾'}</span>
     {show && <div className="flex flex-wrap gap-1 mt-1.5" data-testid="more-cranes-list">{extra.map(id => { const e = byId(db.equipment, id); return <span key={id} role="button" tabIndex={0} data-testid="more-crane" onClick={ev => { ev.stopPropagation(); open({ type: 'equipment', id }) }} className="inline-flex items-center h-7 pointer-coarse:h-10 px-2.5 rounded-full border hairline text-xs font-semibold num cursor-pointer">{e?.unit ?? '—'} <span className="ml-1 text-muted font-normal">{e?.capacity}t</span></span> })}</div>}
   </div>
 }

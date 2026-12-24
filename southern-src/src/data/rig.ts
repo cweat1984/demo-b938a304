@@ -173,4 +173,4 @@ export function checkOutside(o: Partial<T.OutsideCrane>, job?: T.Job) {
 }
 
 // e2e hook (DEV / VITE_E2E only, like __store): the shared crane rule
-if (import.meta.env.DEV || import.meta.env.VITE_E2E === '1') (window as unknown as { __rig: unknown }).__rig = { jobConflicts, sharedOn, firstClash, craneClashDay, rigUpDates, downDays, moveInBy, driveHours, driveWhy, requiredPositions }
+if (import.meta.env?.DEV || import.meta.env?.VITE_E2E === '1') (window as unknown as { __rig: unknown }).__rig = { jobConflicts, sharedOn, firstClash, craneClashDay, rigUpDates, downDays, moveInBy, driveHours, driveWhy, requiredPositions }

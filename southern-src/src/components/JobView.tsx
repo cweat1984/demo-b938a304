@@ -23,6 +23,7 @@ import JobRig from './JobRig'
 import { RescheduleButton, JobLog } from './Reschedule'
 import { jobCranes } from '../data/rig'
 import JobExtras, { BillingReviewList } from './JobExtras'
+import { SiteNeedChips } from './SiteNeedChips'
 
 const STAGES: T.JobStage[] = ['Quote', 'Awarded', 'Scheduled', 'In Progress', 'Complete', 'Invoiced', 'Paid']
 export const navUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
@@ -110,10 +111,13 @@ export default function JobView({ job, initialTab }: { job: T.Job; initialTab?: 
             {!cfg && job.trailerIds.length > 0 && <Kv k="Trailers" v={job.trailerIds.map(id => byId(db.equipment, id)?.unit).join(', ')} />}
             <Kv k="Extra equipment" v={job.extraEquipment.join(', ') || '—'} />
             <Kv k="Required certs" v={job.requiredCerts.join(', ')} />
+            <div className="py-2"><SiteNeedChips compact editable={['owner', 'ops', 'dispatch'].includes(role)} requiredCerts={job.requiredCerts} extraEquipment={job.extraEquipment} onChange={n => actions.updateJob(job.id, n, 'Updated site clearance and support gear')} /></div>
             <Kv k="Supervisor" v={<EmpRef id={siteSupervisor(db, job, today())?.id ?? job.supervisorId} />} />
             <Kv k="Project manager" v={<EmpRef id={job.pmId} />} />
             <Kv k="Union / local" v={jobLocal} />
             {showMoney && <Kv k="Day rate · Quote" v={`${money(job.dayRate)}/day · ${money(job.quote.revenue)}`} />}
+            {['owner', 'ops', 'dispatch', 'payroll', 'branch', 'accounting'].includes(role) && <Kv k="Double time after" v={<span className="inline-flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-1">Job <input data-testid="job-dt-after" className="input h-8 w-16 num" inputMode="decimal" placeholder="—" value={job.dtAfter ?? ''} onChange={e => { const n = e.target.value === '' ? undefined : Number(e.target.value); if (n == null || (n >= 1 && n <= 24)) actions.updateJob(job.id, { dtAfter: n }, 'Set job double time') }} /></label><label className="inline-flex items-center gap-1">Site <input data-testid="site-dt-after" className="input h-8 w-16 num" inputMode="decimal" placeholder="—" value={site.dtAfter ?? ''} onChange={e => { const n = e.target.value === '' ? undefined : Number(e.target.value); if (n == null || (n >= 1 && n <= 24)) actions.updateSite(site.id, { dtAfter: n }) }} /></label><span className="text-xs text-muted">hours in one day. Blank means none. The job wins over the site.</span></span>} />}
+            {['owner', 'ops', 'accounting', 'payroll'].includes(role) && <Kv k="Bill overtime" v={<label className="inline-flex items-center gap-2"><input type="checkbox" data-testid="job-bill-ot" checked={!!job.billOt} onChange={e => actions.updateJob(job.id, { billOt: e.target.checked }, e.target.checked ? 'Bill timecard overtime' : 'Stop billing timecard overtime')} />Add overtime and double time from timecards on the invoice</label>} />}
             {job.invoiceNo && <Kv k="Invoice" v={job.invoiceNo} />}
           </div>
           <JobUnits job={job} />

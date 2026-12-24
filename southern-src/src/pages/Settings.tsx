@@ -19,6 +19,7 @@ import { Logo } from '../shell/Splash'
 import SecurityCenter from '../batch5/SecurityCenter'
 import { startTour } from '../batch6/tour'
 import { usePresent } from '../lib/present'
+import { BriefingVoiceCard } from '../components/BriefVoice'
 
 export default function Settings() {
   const session = useStore(s => s.session)!
@@ -56,10 +57,19 @@ function Look() {
       <PresentCard />
       <Card><div className="font-semibold mb-1">Theme</div><div className="text-sm text-muted mb-4">Paint jobs from Southern Transport’s favorite rigs — plus the SLH crane gray.</div><ThemePicker /></Card>
       <Card className="grid md:grid-cols-2 gap-6">
-        <div><div className="font-semibold mb-3">Text size</div><Segmented value={prefs.fontSize} onChange={v => setPrefs({ fontSize: v })} options={(['S', 'M', 'L', 'XL'] as const).map(v => ({ value: v, label: v }))} /></div>
+        <div data-testid="text-size">
+          <div className="font-semibold mb-3">Text size</div>
+          <Segmented value={prefs.fontSize === 'L' || prefs.fontSize === 'XL' ? 'XL' : 'M'} onChange={v => setPrefs({ fontSize: v })} options={[{ value: 'M', label: 'Standard' }, { value: 'XL', label: 'Large' }]} />
+          <div className="text-xs text-muted mt-2">Large helps in bright sun or with gloves. Saved on this device.</div>
+        </div>
+        <div>
+          <div className="font-semibold mb-3">Light / Dark</div>
+          <Segmented value={prefs.mode ?? 'dark'} onChange={v => setPrefs({ mode: v })} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+        </div>
         <div><div className="font-semibold mb-3">Font</div><Segmented value={prefs.font} onChange={v => setPrefs({ font: v })} options={(['Inter', 'Barlow', 'System'] as const).map(v => ({ value: v, label: v }))} /></div>
       </Card>
       <DesignModeCard />
+      <BriefingVoiceCard />
     </div>
   )
 }
@@ -76,7 +86,7 @@ function Nav() {
   return (
     <Card pad={false} className="overflow-hidden">
       <div className="px-5 py-4 border-b hairline text-sm text-muted">Reorder or hide menu items for <b className="text-ink">{rd.label}</b>. Locked items stay visible because they carry mandatory alerts.</div>
-      {order.map((k, i) => { const p = PAGES.find(x => x.key === k)!; const locked = LOCKED_PAGES.includes(k); return (
+      {order.map((k, i) => { const p = PAGES.find(x => x.key === k); if (!p) return null; const locked = LOCKED_PAGES.includes(k); return (
         <div key={k} className={cn('flex items-center gap-3 px-5 py-2.5 border-b hairline last:border-0', hidden.has(k) && 'opacity-50')}>
           <span className="flex-1 font-medium">{p.label}</span>
           {locked && <Badge><Lock className="size-3" />Required</Badge>}

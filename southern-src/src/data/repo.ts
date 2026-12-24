@@ -2,6 +2,8 @@
 // implementation with the same interface — UI and business rules do not change.
 import type { DB } from './types'
 import { seed, DB_VERSION } from './seed'
+import { ensurePayRules } from './payRules'
+import { ensureFieldOps } from './fieldOps'
 
 export interface DataRepository {
   name: string
@@ -42,12 +44,12 @@ export const localRepository: DataRepository = {
       // Never wipe user changes: re-seed only when empty, on a version bump, or when a stale-day DB has no user edits.
       const touched = !!db && (db.audit ?? []).some(a => a.at > db.seededAt)
       const fresh = db && db.version === DB_VERSION && (chicagoDay(new Date(db.seededAt)) === chicagoDay(new Date()) || touched)
-      if (fresh) return db!
+      if (fresh) return ensureFieldOps(ensurePayRules(db!))
     } catch { /* fall through */ }
     return this.reset()
   },
   async save(db) { try { await put(KEY, db) } catch { try { localStorage.setItem('sc-db-fallback', JSON.stringify(db)) } catch { /* quota */ } } },
-  async reset() { const db = seed(); await this.save(db); return db },
+  async reset() { const db = ensureFieldOps(seed()); await this.save(db); return db },
 }
 
 /** Example of how a production adapter would plug in (not active in demo). */

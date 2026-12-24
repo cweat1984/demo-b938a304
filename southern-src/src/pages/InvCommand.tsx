@@ -5,7 +5,7 @@ import { ScanLine, ArrowUpRight, ArrowDownLeft, PackageCheck, ClipboardList, Ale
 import type * as T from '../data/types'
 import { useStore } from '../data/store'
 import { byId } from '../data/logic'
-import { cn, fmtDate, fmtLong, money, today } from '../lib/util'
+import { cn, dayPart, fmtDate, fmtLong, money, today } from '../lib/util'
 import { Button, Modal, Badge } from '../components/ui'
 import { Thumb, Scanner, CheckoutFlow, CheckinFlow } from '../components/inv/kit'
 import { ReceiveModal, Tip, deepLink, reqTone, PoBadge } from '../components/inv/Purchasing'
@@ -47,7 +47,7 @@ export default function InvCommand() {
   return <div className="max-w-3xl mx-auto flex flex-col gap-6" data-testid="inv-command">
     <div>
       <div className="text-sm text-muted">{fmtLong(t)} · Inventory Command · Oklahoma City</div>
-      <h1 className="display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">{new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {first}.</h1>
+      <h1 className="display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">{dayPart() === 'morning' ? 'Morning' : dayPart() === 'afternoon' ? 'Afternoon' : 'Evening'}, {first}.</h1>
     </div>
     <Tip id="cmd-welcome">New to running inventory? Start with <button className="text-accent font-semibold" onClick={() => go('invguide')}>How inventory works</button> — 5 minutes, plain English. Everything below is your to-do list for today.</Tip>
 

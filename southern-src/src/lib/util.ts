@@ -12,6 +12,23 @@ export const chiDate = (d: Date | string | number = new Date()) => { const x = d
 /** Chicago date (yyyy-MM-dd) of an ISO timestamp; plain dates pass through. */
 export const dateOf = (ts?: string | null) => !ts ? '' : /^\d{4}-\d{2}-\d{2}$/.test(ts) ? ts : chiDate(ts)
 export const today = () => chiDate(new Date())
+/** Hour, minute and fraction of the Chicago day. The company runs on Central time even when the phone is set somewhere else. */
+export function chiClock(d: Date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d)
+  const n = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0)
+  const hour = n('hour') % 24, minute = n('minute'), second = n('second')
+  return { hour, minute, second, frac: hour + minute / 60 + second / 3600 }
+}
+export function dayPart(d: Date = new Date()): 'morning' | 'afternoon' | 'evening' {
+  const h = chiClock(d).hour
+  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
+}
+export function greet(d: Date = new Date()) {
+  const p = dayPart(d)
+  return p === 'morning' ? 'Good morning' : p === 'afternoon' ? 'Good afternoon' : 'Good evening'
+}
+/** Monday-start pay week, from that Monday through `day`. Future days and the previous week stay out. */
+export const inPayWeek = (date: string, day: string) => date >= startOfWeek(day) && date <= day
 export const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d) }
 export const diffDays = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / 86400000)
 export const between = (d: string, a: string, b: string) => d >= a && d <= b
@@ -69,13 +86,17 @@ export function ctStamp(iso?: string | null) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]))
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} CT`
 }
+/** Spreadsheet-safe CSV cell: neutralize leading = + - @, keep real numbers numeric. */
+export function csvSafe(v: unknown): string {
+  const isNum = (s: string) => /^-?\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?%?$/.test(s) && /\d/.test(s)
+  let s = v == null ? '' : String(v)
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) && !isNum(s)) s = "'" + s
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
 export function downloadCsv(name: string, rows: (string | number | undefined | null)[][]) {
   // guest passes without money scope: cost / price / value / rate / amount columns are dropped from every export
   if (hideMoney && rows.length) { const drop = rows[0].map((h, i) => /cost|price|value|rate|amount|total|revenue|margin|budget|pay|wage|\$/i.test(String(h ?? '')) ? i : -1).filter(i => i >= 0); if (drop.length) rows = rows.map(r => r.filter((_, i) => !drop.includes(i))) }
-  // guard against spreadsheet formula injection — but keep real numbers (incl. negatives like -2, -151.4%, -$1,200) numeric
-  const isNum = (s: string) => /^-?\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?%?$/.test(s) && /\d/.test(s)
-  const esc = (v: unknown) => { let s = v == null ? '' : String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) && !isNum(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-  const csv = rows.map(r => r.map(esc).join(',')).join('\r\n')
+  const csv = rows.map(r => r.map(csvSafe).join(',')).join('\r\n')
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   try { csvHooks.onExport?.(name, Math.max(0, rows.length - 1)) } catch { /* audit is best-effort */ }

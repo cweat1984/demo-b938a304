@@ -13,6 +13,8 @@ import { useStore, actions, annualExpired } from '../data/store'
 import { byId, fullName, isLive, defaultPosition, eligibility, workStatus, isField, craftFits } from '../data/logic'
 import { today, addDays, range, money, cn, fmtDate, diffDays, uid } from '../lib/util'
 import { Sheet, Button, Field, Badge, Segmented } from './ui'
+import { SiteNeedChips } from './SiteNeedChips'
+import { persistJobSiteNeeds, selectedClearance, selectedGear } from '../data/fieldOps'
 
 const TYPES: T.JobType[] = ['Wind', 'Refinery', 'Industrial', 'Commercial', 'Power', 'Oil & Gas', 'Infrastructure', 'Heavy Haul', 'Uptower', 'Machine Moving']
 function positionsFor(type: T.JobType, crane?: T.Equipment): T.CrewPosition[] {
@@ -60,6 +62,9 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
   const [turbines, setTurbines] = useState<T.JobTurbine[]>(g('turbines', prefill?.turbines ?? []))
   const [pickT, setPickT] = useState(false)
   const [jobNotes, setJobNotes] = useState<string>(g('jobNotes', prefill?.notes ?? ''))
+  const defCerts: T.CertType[] = type === 'Refinery' || type === 'Oil & Gas' ? ['OSHA 10', 'H2S Awareness'] : type === 'Uptower' ? ['Tower Rescue', 'CPR / First Aid'] : ['OSHA 10']
+  const [requiredCerts, setRequiredCerts] = useState<T.CertType[]>(g('requiredCerts', prefill?.requiredCerts ?? defCerts))
+  const [extraEquipment, setExtraEquipment] = useState<string[]>(g('extraEquipment', prefill?.extraEquipment ?? []))
   const wind = useWind()
   const farm = farmId ? wind?.byId.get(farmId) : undefined
   const pickFarm = (f: WFarm | null) => {
@@ -90,8 +95,8 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
   const saved = useRef(false) // dive3 B2: one builder session creates at most one job
   useEffect(() => {
     if (saved.current) return
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ prefillKey: pfKey(prefill), pfCu: prefill?.customerId ?? '', pfName: prefill?.name ?? '', step, customerId, siteId, type, farmId, turbines, jobNotes, divisionId, branchId, name, start, end, startTime, craneId, extra, configId, crew, stage, rateOverride, rateTouched })) } catch { /* private mode */ }
-  }, [prefill, step, customerId, siteId, type, farmId, turbines, jobNotes, divisionId, branchId, name, start, end, startTime, craneId, extra, configId, crew, stage, rateOverride, rateTouched])
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ prefillKey: pfKey(prefill), pfCu: prefill?.customerId ?? '', pfName: prefill?.name ?? '', step, customerId, siteId, type, farmId, turbines, jobNotes, requiredCerts, extraEquipment, divisionId, branchId, name, start, end, startTime, craneId, extra, configId, crew, stage, rateOverride, rateTouched })) } catch { /* private mode */ }
+  }, [prefill, step, customerId, siteId, type, farmId, turbines, jobNotes, requiredCerts, extraEquipment, divisionId, branchId, name, start, end, startTime, craneId, extra, configId, crew, stage, rateOverride, rateTouched])
   useEffect(() => { if (D) toast('Picked up your Job Builder draft', { id: 'jb-draft', action: { label: 'Start over', onClick: () => { jbDraftClear(); useStore.getState().setUI({ jobBuilder: null }); setTimeout(() => useStore.getState().setUI({ jobBuilder: { prefill } }), 50) } } }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // dive3 M15: each step forward gets a history entry, so browser/Android back or the iOS edge swipe goes to the previous step
   const stepIds = useRef<number[]>([])
@@ -157,7 +162,7 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
     const freeTrailers = { ok: cfgTr.filter(t => !unitConflict(db, probe, t)), skipped: cfgTr.filter(t => unitConflict(db, probe, t)) }
     const job: T.Job = {
       id: uid('job'), jobNo: actions.nextJobNo(), name, type, customerId, siteId, startDate: start, endDate: end < start ? start : end, startTime, craneId, configId,
-      trailerIds: freeTrailers.ok, craneIds: extra.length ? extra : undefined, craneHours: hrsOn && ht > hf ? Object.fromEntries([craneId, ...extra].filter(Boolean).map(id => [id as string, { from: hf, to: ht }])) : undefined, extraEquipment: ['Crane mats', 'Tag lines'], requiredCerts: type === 'Refinery' || type === 'Oil & Gas' ? ['OSHA 10', 'H2S Awareness'] : type === 'Uptower' ? ['Tower Rescue', 'CPR / First Aid'] : ['OSHA 10'],
+      trailerIds: freeTrailers.ok, craneIds: extra.length ? extra : undefined, craneHours: hrsOn && ht > hf ? Object.fromEntries([craneId, ...extra].filter(Boolean).map(id => [id as string, { from: hf, to: ht }])) : undefined, ...persistJobSiteNeeds({ requiredCerts: type === 'Refinery' || type === 'Oil & Gas' ? [...requiredCerts, 'H2S Awareness'] : requiredCerts, extraEquipment: extraEquipment.length ? extraEquipment : ['Tag lines'] }, selectedClearance(requiredCerts), selectedGear(extraEquipment)),
       pmId: db.employees.find(e => e.craft === 'Project Manager')?.id, supervisorId: crew.find(c => c.position === 'Supervisor')?.empId, status: stage === 'Scheduled' ? 'Confirmed' : 'Planned', dayRate: totalDayRate,
       local: 'Non-Union', liftPlan: (crane?.capacity ?? 0) >= 300 ? 'In Review' : 'Not Required', shift: 'Day', positions: needs, stage,
       quote: { revenue, costBudget: budget, mobDemob: mob, quotedAt: today(), salesId: db.employees.find(e => e.craft === 'Sales')?.id, priceLines, costLines }, docs: [], divisionId, branchId,
@@ -199,6 +204,7 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
           <Field label="End"><input type="date" className="input" data-testid="jb-end" value={end} max={start ? addDays(start, 364) : undefined} onChange={e => setEnd(e.target.value)} />{start && end && /^\d{4}-\d{2}-\d{2}$/.test(end) && diffDays(end, start) + 1 > 60 && diffDays(end, start) + 1 <= 365 && <span className="text-xs text-warn" data-testid="jb-long">{diffDays(end, start) + 1} days — that’s a long job. Double-check the end date.</span>}</Field>
           <Field label="Start time"><input type="time" className="input" value={startTime} onChange={e => setStartTime(e.target.value)} /></Field>
           {jobNotes && <Field label="Notes" className="sm:col-span-2"><input className="input" value={jobNotes} onChange={e => setJobNotes(e.target.value)} /></Field>}
+          <div className="sm:col-span-2 card-flat p-3"><SiteNeedChips compact editable requiredCerts={requiredCerts} extraEquipment={extraEquipment} onChange={n => { setRequiredCerts(n.requiredCerts); setExtraEquipment(n.extraEquipment) }} /></div>
         </div>
       )}
 
@@ -274,7 +280,7 @@ function Builder({ onDone, prefill, backRef }: { onDone: () => void; prefill?: P
       <div className="flex items-center gap-2 pt-2 border-t hairline">
         {step > 0 && <Button variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => goStep(step - 1)} data-testid="jb-back">Back</Button>}
         <div className="flex-1" />
-        {step === 0 && step0Err && <span className="text-xs text-bad self-center" data-testid="jb-step-err">{step0Err}</span>}{step < 3 && <Button variant="primary" size="lg" data-testid="jb-continue" disabled={(step === 0 && !!step0Err) || (step === 1 && !craneId && !['Heavy Haul', 'Uptower', 'Machine Moving'].includes(type))} onClick={() => { if (step === 1) autoCrew(craneId); goStep(step + 1) }}>Continue</Button>}
+        {step === 0 && step0Err && <span className="text-xs text-bad self-center" data-testid="jb-step-err">{step0Err}</span>}{step < 3 && <Button key={step} variant="primary" size="lg" data-testid="jb-continue" disabled={(step === 0 && !!step0Err) || (step === 1 && !craneId && !['Heavy Haul', 'Uptower', 'Machine Moving'].includes(type))} onClick={() => { if (step === 1) autoCrew(craneId); goStep(step + 1) }}>Continue</Button>}
         {step === 3 && (() => { const jbErr = !name.trim() ? 'Give the job a name (step 1)' : !start || !end ? 'Pick start and end dates' : end < start ? `End date ${end} is before start ${start} — fix the dates` : rateP && !rateP.ok ? rateP.msg : ''
           return <>{jbErr && <span className="text-xs text-bad self-center" data-testid="jb-err">{jbErr}</span>}<Button variant="primary" size="lg" disabled={!!jbErr} onClick={create} data-testid="jb-create">{stage === 'Quote' ? 'Save quote' : 'Create job'}</Button></> })()}
       </div>
